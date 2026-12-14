@@ -1,4 +1,3 @@
-cat << 'EOF' > requirements.txt
 # Core Data Analysis & Computing
 numpy>=1.26.0
 pandas>=2.2.0
@@ -24,6 +23,3 @@ sqlalchemy>=2.0.0
 # Statistical Analysis
 scipy>=1.13.0
 statsmodels>=0.14.0
-EOF
-
-pip install -r requirements.txt
