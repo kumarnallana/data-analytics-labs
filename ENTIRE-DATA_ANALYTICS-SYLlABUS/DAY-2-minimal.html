@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 2: Python Basics — Minimal Deck</title>
+  <!-- Modern Stack via CDN: Tailwind CSS, React 18, Babel, D3.js v7 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+            mono: ['Consolas', 'JetBrains Mono', 'Courier New', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    .code-pre { font-family: Consolas, 'Courier New', monospace; tab-size: 4; line-height: 1.5; }
+    
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    /* Minimal D3.js v7 Static Bar Chart */
+    function MiniBarChart({ data, title, prefix = "", suffix = "", height = 195, darkMode }) {
+      const svgRef = useRef(null);
+      useEffect(() => {
+        if (!svgRef.current || !window.d3) return;
+        const svg = d3.select(svgRef.current);
+        svg.selectAll("*").remove();
+        const width = 440;
+        const margin = { top: 22, right: 16, bottom: 32, left: 50 };
+        const iw = width - margin.left - margin.right;
+        const ih = height - margin.top - margin.bottom;
+
+        const g = svg.attr("viewBox", `0 0 ${width} ${height}`)
+          .attr("preserveAspectRatio", "xMidYMid meet")
+          .append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+        const x = d3.scaleBand().domain(data.map(d => d.label)).range([0, iw]).padding(0.35);
+        const y = d3.scaleLinear().domain([0, Math.max(d3.max(data, d => d.value) || 10, 10) * 1.2]).range([ih, 0]);
+        const axisCol = darkMode ? "#94a3b8" : "#475569";
+        const gridCol = darkMode ? "#1e293b" : "#e2e8f0";
+        const valCol = darkMode ? "#f8fafc" : "#0f172a";
+
+        g.append("g").call(d3.axisLeft(y).ticks(4).tickSize(-iw).tickFormat(""))
+          .selectAll("line").attr("stroke", gridCol);
+        g.selectAll(".domain").remove();
+
+        g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x))
+          .selectAll("text").attr("fill", axisCol).style("font-size", "11px").style("font-weight", "600");
+        g.append("g").call(d3.axisLeft(y).ticks(4))
+          .selectAll("text").attr("fill", axisCol).style("font-size", "10.5px");
+
+        g.selectAll("rect").data(data).enter().append("rect")
+          .attr("x", d => x(d.label)).attr("width", x.bandwidth())
+          .attr("y", d => y(d.value)).attr("height", d => ih - y(d.value))
+          .attr("rx", 4).attr("fill", d => d.color || "#38bdf8");
+
+        g.selectAll(".lbl").data(data).enter().append("text")
+          .attr("x", d => x(d.label) + x.bandwidth() / 2)
+          .attr("y", d => y(d.value) - 6).attr("text-anchor", "middle")
+          .attr("fill", valCol).style("font-size", "11px").style("font-weight", "700")
+          .text(d => `${prefix}${d.value}${suffix}`);
+      }, [data, prefix, suffix, height, darkMode]);
+
+      return (
+        <div className={`rounded-lg border p-3 ${darkMode ? "border-slate-800 bg-slate-950/60" : "border-slate-200 bg-slate-50"}`}>
+          {title && <div className="text-[11px] font-mono uppercase tracking-wider text-sky-500 font-semibold mb-1">{title}</div>}
+          <svg ref={svgRef} className="w-full block" style={{ height: `${height}px` }} />
+        </div>
+      );
+    }
+
+    /* Minimal Code Block with 1-Click Copy */
+    function CodeBlock({ label, code, output, error, darkMode }) {
+      const [copied, setCopied] = useState(false);
+      const copy = () => {
+        navigator.clipboard.writeText(code);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1200);
+      };
+      return (
+        <div className="flex flex-col gap-1.5">
+          <div className="rounded-lg border border-slate-800 overflow-hidden bg-slate-950">
+            <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+              <span>{label || "python"}</span>
+              <button onClick={copy} className="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-sky-400 font-semibold">
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <pre className="code-pre p-3 text-xs sm:text-[13px] text-slate-100 overflow-x-auto m-0">{code}</pre>
+          </div>
+          {output && (
+            <div className={`rounded-lg border px-3 py-2 font-mono text-xs whitespace-pre-wrap ${
+              darkMode ? "border-emerald-900/70 bg-emerald-950/30 text-emerald-300" : "border-emerald-300 bg-emerald-50 text-emerald-900"
+            }`}>
+              <span className="font-bold opacity-75">OUT: </span>{output}
+            </div>
+          )}
+          {error && (
+            <div className={`rounded-lg border px-3 py-2 font-mono text-xs whitespace-pre-wrap ${
+              darkMode ? "border-rose-900/70 bg-rose-950/30 text-rose-300" : "border-rose-300 bg-rose-50 text-rose-900"
+            }`}>
+              <span className="font-bold opacity-75">ERR: </span>{error}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* Minimal Slide Deck Shell */
+    function DeckShell({ slides, brandLabel, footerText }) {
+      const [current, setCurrent] = useState(0);
+      const [darkMode, setDarkMode] = useState(true);
+      const [editMode, setEditMode] = useState(false);
+
+      useEffect(() => {
+        document.documentElement.classList.toggle("dark", darkMode);
+        document.body.className = darkMode ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900";
+      }, [darkMode]);
+
+      useEffect(() => {
+        const onKey = (e) => {
+          if (editMode || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+          if (e.key === 'ArrowRight' || e.key === 'PageDown') setCurrent(c => Math.min(c + 1, slides.length - 1));
+          if (e.key === 'ArrowLeft' || e.key === 'PageUp') setCurrent(c => Math.max(c - 1, 0));
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [editMode, slides.length]);
+
+      const fullScreen = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      };
+
+      const slide = slides[current];
+      const pct = ((current + 1) / slides.length) * 100;
+      const btnBase = darkMode
+        ? "bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-800"
+        : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300";
+
+      return (
+        <div className="h-screen flex flex-col">
+          <header className={`flex flex-wrap items-center justify-between gap-2 px-5 py-2 border-b text-xs ${
+            darkMode ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"
+          }`}>
+            <span className="font-mono font-bold text-sky-500 tracking-wide">{brandLabel}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={current}
+                onChange={e => setCurrent(Number(e.target.value))}
+                className={`px-2 py-1 rounded border text-xs font-medium ${btnBase}`}
+              >
+                {slides.map((s, i) => <option key={i} value={i}>{s.title}</option>)}
+              </select>
+              <span className="font-mono opacity-60 px-1">{current + 1}/{slides.length}</span>
+              <button onClick={() => setCurrent(c => Math.max(0, c - 1))} disabled={current === 0} className={`px-2.5 py-1 rounded border disabled:opacity-30 ${btnBase}`}>&#8592;</button>
+              <button onClick={() => setCurrent(c => Math.min(slides.length - 1, c + 1))} disabled={current === slides.length - 1} className="px-2.5 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold disabled:opacity-30">&#8594;</button>
+              <button onClick={() => setDarkMode(d => !d)} className={`px-2 py-1 rounded border ${btnBase}`}>{darkMode ? "Light" : "Dark"}</button>
+              <button onClick={() => setEditMode(m => !m)} className={`px-2 py-1 rounded border ${editMode ? "bg-amber-400 text-slate-950 border-amber-400 font-bold" : btnBase}`}>{editMode ? "Edit ON" : "Edit"}</button>
+              <button onClick={fullScreen} className={`px-2 py-1 rounded border ${btnBase}`}>F11</button>
+            </div>
+          </header>
+
+          <div className={`w-full h-0.5 ${darkMode ? "bg-slate-800" : "bg-slate-200"}`}>
+            <div className="h-full bg-sky-500" style={{ width: `${pct}%` }} />
+          </div>
+
+          <main className="flex-1 flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+            <div
+              contentEditable={editMode}
+              suppressContentEditableWarning={true}
+              className={`w-full max-w-6xl h-full max-h-[700px] rounded-xl border p-6 sm:p-8 flex flex-col justify-between overflow-y-auto ${
+                darkMode ? "bg-slate-900/90 border-slate-800" : "bg-white border-slate-200 shadow-sm"
+              }`}
+            >
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-widest text-sky-500 font-semibold mb-1">{slide.tag}</div>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight mb-4">{slide.heading}</h2>
+                {slide.render(darkMode)}
+              </div>
+              <footer className={`flex justify-between items-center text-[11px] font-mono opacity-55 border-t pt-2.5 mt-4 ${
+                darkMode ? "border-slate-800" : "border-slate-200"
+              }`}>
+                <span>{footerText}</span>
+                <span>Slide {current + 1} of {slides.length}</span>
+              </footer>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    
+    function MiniCastChecker({ darkMode }) {
+      const [raw, setRaw] = useState("₹280");
+      const [clean, setClean] = useState(false);
+      const [fn, setFn] = useState("int");
+
+      const val = clean ? raw.trim().replace(/[₹$,]/g, "").trim() : raw;
+      let ok = true, out = "", err = "";
+      if (fn === "int") {
+        if (/^[+-]?\d+$/.test(val)) out = `${parseInt(val, 10)}  (<class 'int'>)`;
+        else { ok = false; err = `ValueError: invalid literal for int(): '${val}'`; }
+      } else if (fn === "float") {
+        if (val !== "" && !isNaN(Number(val))) {
+          const n = Number(val);
+          out = `${Number.isInteger(n) ? n.toFixed(1) : n}  (<class 'float'>)`;
+        } else { ok = false; err = `ValueError: could not convert string to float: '${val}'`; }
+      } else {
+        out = `${val.length > 0 ? "True" : "False"}  (<class 'bool'>)`;
+      }
+
+      const inp = darkMode ? "bg-slate-950 border-slate-800 text-slate-100" : "bg-white border-slate-300 text-slate-900";
+      return (
+        <div className={`rounded-lg border p-3 flex flex-col gap-2 text-xs font-mono ${darkMode ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="opacity-70">Try live:</span>
+            <input value={raw} onChange={e => setRaw(e.target.value)} className={`px-2 py-1 rounded border w-32 ${inp}`} />
+            <button onClick={() => setClean(c => !c)} className={`px-2 py-1 rounded border ${clean ? "bg-emerald-500/20 border-emerald-500 text-emerald-400" : inp}`}>
+              {clean ? '✓ .replace("₹","")' : 'No Clean'}
+            </button>
+            <select value={fn} onChange={e => setFn(e.target.value)} className={`px-2 py-1 rounded border ${inp}`}>
+              <option value="int">int()</option>
+              <option value="float">float()</option>
+              <option value="bool">bool()</option>
+            </select>
+            <span className={ok ? "text-emerald-400 font-bold" : "text-rose-400 font-bold"}>
+              {ok ? `→ ${out}` : `→ ${err}`}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    function Day2WrittenAssessment({ darkMode }) {
+      const [showKey, setShowKey] = useState(false);
+      const box = darkMode ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200";
+      return (
+        <div className="flex flex-col gap-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono opacity-75">Write answers in your notebook &bull; Time: 25 mins &bull; Total: 25 Marks</span>
+            <button onClick={() => setShowKey(s => !s)} className="px-3 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold">
+              {showKey ? "Hide Answer Key" : "Show Answer Key"}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className={`p-3 rounded-lg border ${box}`}>
+              <div className="font-mono font-bold text-sky-500 uppercase mb-1.5">Part A — Predict Output (10 Marks)</div>
+              <pre className="code-pre bg-slate-950 text-slate-200 p-2.5 rounded border border-slate-800 text-[11.5px]">{`1. print("280" + "240")
+2. print(280 + 240)
+3. print(125 // 60, 125 % 60)
+4. print(bool(""), bool("False"))
+5. print(type(4.5), type(True))`}</pre>
+            </div>
+            <div className={`p-3 rounded-lg border ${box}`}>
+              <div className="font-mono font-bold text-amber-500 uppercase mb-1.5">Part B — Spot &amp; Fix the Bug (6 Marks)</div>
+              <pre className="code-pre bg-slate-950 text-rose-300 p-2.5 rounded border border-slate-800 text-[11.5px]">{`1. 1order_price = 280
+2. total = int("₹360") * 2
+3. print("Bill: " + 560)`}</pre>
+            </div>
+          </div>
+          <div className={`p-3 rounded-lg border ${box}`}>
+            <div className="font-mono font-bold text-emerald-500 uppercase mb-1">Part C — Write the Python Script on Paper (9 Marks)</div>
+            <p className="opacity-85 mb-1.5">Given: <code>raw_order_id = "ord-2045"</code>, <code>raw_dish = "   paneer tikka  "</code>, <code>raw_price = "₹240"</code>, <code>raw_qty = "3"</code>, <code>raw_rating = "4.5"</code>, <code>delivery_mins = 115</code>.</p>
+            <p className="opacity-85">Clean text, cast types (<code>int</code> / <code>float</code>), calculate subtotal + 5% GST, split <code>delivery_mins</code> into hrs/mins, flag <code>&gt;45</code> mins, and print a 3-line f-string summary.</p>
+          </div>
+          {showKey && (
+            <div className={`p-2.5 rounded-lg border font-mono text-[11px] whitespace-pre-wrap ${darkMode ? "border-emerald-900/70 bg-emerald-950/30 text-emerald-300" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
+              <strong>Key:</strong> A: 1) 280240 | 2) 520 | 3) 2 5 | 4) False True | 5) &lt;class 'float'&gt; &lt;class 'bool'&gt;
+              {"\n"}B: 1) Start with letter: order_price_1 | 2) int("₹360".replace("₹","")) | 3) print(f"Bill: {560}")
+              {"\n"}C Output: Order ORD-2045 | Dish: Paneer Tikka (x3) | Rating: 4.5  ||  Subtotal: ₹720 | Final Bill (incl. 5% GST): ₹756.00  ||  Delivery Time: 1 hr 55 mins | SLA Breached: True
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function Day2App() {
+      const [solOpen, setSolOpen] = useState(false);
+      const c = (dm) => dm ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200";
+      const th = (dm) => dm ? "bg-slate-800 text-sky-400 border-slate-700" : "bg-slate-100 text-sky-800 border-slate-300";
+      const td = (dm) => dm ? "border-slate-800" : "border-slate-200";
+
+      const slides = [
+        {
+          title: "01. Overview & Agenda",
+          tag: "Day 2 • 02_syntax_variables_and_data_types.ipynb",
+          heading: "Python Basics, Variables, Data Types & Casting",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+              <div className="lg:col-span-2 flex flex-col gap-3">
+                <p className="text-sm sm:text-base opacity-85">Code-first Day 2 deck: quick Python intro &amp; 3 paradigms, then straight into variables, types, casting, f-strings, and a written notebook test.</p>
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-sky-500">1. Python Intro</strong><br/>Origin (1991), High vs Low-level, 3 paradigms</div>
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-emerald-500">2. Syntax &amp; Vars</strong><br/><code>#</code>, <code>print()</code>, <code>=</code>, <code>snake_case</code></div>
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-amber-500">3. Types &amp; Casting</strong><br/><code>int/float/str/bool</code>, <code>ValueError</code> fix</div>
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-rose-500">4. Lab + Written Test</strong><br/>4 code tasks + 25-mark paper test</div>
+                </div>
+              </div>
+              <MiniBarChart
+                darkMode={dm}
+                title="3-Hour Pacing (Mins)"
+                suffix="m"
+                data={[
+                  { label: "Intro+Rules", value: 45, color: "#38bdf8" },
+                  { label: "Live Code", value: 80, color: "#34d399" },
+                  { label: "Lab+Test", value: 55, color: "#fbbf24" }
+                ]}
+              />
+            </div>
+          )
+        },
+        {
+          title: "02. Python in 60 Seconds",
+          tag: "Quick Intro",
+          heading: "Origin, Language Levels & First Program",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-2.5 text-xs sm:text-sm">
+                <div className={`p-3 rounded-lg border ${c(dm)}`}>
+                  <strong>Guido van Rossum (1991)</strong> &bull; High-level, interpreted, open-source, cross-platform language built for readable code.
+                </div>
+                <table className="w-full border-collapse text-xs">
+                  <thead><tr><th className={`border p-2 text-left ${th(dm)}`}>Level</th><th className={`border p-2 text-left ${th(dm)}`}>Example</th></tr></thead>
+                  <tbody>
+                    <tr><td className={`border p-2 font-semibold ${td(dm)}`}>Machine (Low)</td><td className={`border p-2 font-mono ${td(dm)}`}>01001000 01100101</td></tr>
+                    <tr><td className={`border p-2 font-semibold ${td(dm)}`}>Assembly (Low)</td><td className={`border p-2 font-mono ${td(dm)}`}>MOV A, B | ADD A, C</td></tr>
+                    <tr><td className={`border p-2 font-semibold text-emerald-500 ${td(dm)}`}>Python (High)</td><td className={`border p-2 font-mono ${td(dm)}`}>print(10 + 20)</td></tr>
+                  </tbody>
+                </table>
+                <div className="text-[11px] opacity-75 font-mono">Shortcuts: Shift+Enter (run &amp; next) | Ctrl+Enter (run &amp; stay)</div>
+              </div>
+              <CodeBlock
+                darkMode={dm}
+                label="Python (1 line) vs C (5 lines)"
+                code={`# Python
+print("Hello, World!")
+
+# C requires headers + main():
+# #include <stdio.h>
+# int main() { printf("Hello, World!"); return 0; }`}
+                output={`Hello, World!`}
+              />
+            </div>
+          )
+        },
+        {
+          title: "03. Three Programming Paradigms",
+          tag: "Multi-Paradigm Code",
+          heading: "Why Python Combines Procedural, OOP & Functional",
+          render: (dm) => (
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <CodeBlock
+                  darkMode={dm}
+                  label="1. Procedural (step-by-step)"
+                  code={`price = 280
+qty = 2
+total = price * qty
+print(total)`}
+                  output={`560`}
+                />
+                <CodeBlock
+                  darkMode={dm}
+                  label="2. OOP (class + object)"
+                  code={`class Order:
+    def __init__(self, dish, price):
+        self.dish = dish
+        self.price = price
+o = Order("Pizza", 280)
+print(o.dish, o.price)`}
+                  output={`Pizza 280`}
+                />
+                <CodeBlock
+                  darkMode={dm}
+                  label="3. Functional (pure transform)"
+                  code={`prices = [100, 200, 300]
+taxed = list(map(
+    lambda p: round(p * 1.10, 1),
+    prices
+))
+print(taxed)`}
+                  output={`[110.0, 220.0, 330.0]`}
+                />
+              </div>
+              <div className={`p-2.5 rounded-lg border-l-2 border-sky-500 text-xs ${c(dm)}`}>
+                <strong>Why all three?</strong> Analysts start with <em>procedural</em> scripts, call methods on Pandas/NumPy <em>objects</em> (<code>df.head()</code>), and transform columns with <em>functional</em> <code>lambda</code> / <code>.apply()</code>.
+              </div>
+            </div>
+          )
+        },
+        {
+          title: "04. Syntax, Comments & print()",
+          tag: "Core Syntax",
+          heading: "3 Golden Syntax Rules & print()",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className={`p-4 rounded-lg border text-xs sm:text-sm space-y-2 ${c(dm)}`}>
+                <ol className="list-decimal pl-4 space-y-1.5">
+                  <li><strong>Case-sensitive:</strong> <code>price</code> &ne; <code>Price</code> &ne; <code>PRICE</code>.</li>
+                  <li><strong>Sequential:</strong> Executes top-to-bottom, line by line.</li>
+                  <li><strong>Indentation:</strong> No accidental leading spaces (<code>IndentationError</code>).</li>
+                  <li><strong>Comments:</strong> Use <code>#</code> for notes Python ignores.</li>
+                </ol>
+              </div>
+              <CodeBlock
+                darkMode={dm}
+                label="syntax_demo.py"
+                code={`# First order printout
+print("Order Summary")
+print("ORD-101", "Zomato", "Margherita Pizza", 280, sep=" | ")
+print("3 Pizzas:", 280 * 3)`}
+                output={`Order Summary\nORD-101 | Zomato | Margherita Pizza | 280\n3 Pizzas: 840`}
+              />
+            </div>
+          )
+        },
+        {
+          title: "05. Variables & Naming Rules",
+          tag: "Variables",
+          heading: "Storing Data & snake_case Naming",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <table className="w-full border-collapse text-xs self-start">
+                <thead><tr><th className={`border p-2 text-left ${th(dm)}`}>Rule</th><th className={`border p-2 text-left ${th(dm)}`}>Valid</th><th className={`border p-2 text-left ${th(dm)}`}>Invalid</th></tr></thead>
+                <tbody>
+                  <tr><td className={`border p-2 ${td(dm)}`}>Start w/ letter or <code>_</code></td><td className={`border p-2 font-mono text-emerald-500 ${td(dm)}`}>order_1</td><td className={`border p-2 font-mono text-rose-500 ${td(dm)}`}>1order</td></tr>
+                  <tr><td className={`border p-2 ${td(dm)}`}>No spaces / hyphens</td><td className={`border p-2 font-mono text-emerald-500 ${td(dm)}`}>unit_price</td><td className={`border p-2 font-mono text-rose-500 ${td(dm)}`}>unit-price</td></tr>
+                  <tr><td className={`border p-2 ${td(dm)}`}>No keywords / built-ins</td><td className={`border p-2 font-mono text-emerald-500 ${td(dm)}`}>order_status</td><td className={`border p-2 font-mono text-rose-500 ${td(dm)}`}>class, print</td></tr>
+                </tbody>
+              </table>
+              <CodeBlock
+                darkMode={dm}
+                label="variables_demo.py"
+                code={`dish, unit_price, qty = "Paneer Tikka", 240, 2
+total = unit_price * qty
+print(dish, "Total:", total)
+
+qty = 4   # reassign variable
+print("Updated:", unit_price * qty)
+# print(totl)  --> NameError!`}
+                output={`Paneer Tikka Total: 480\nUpdated: 960`}
+              />
+            </div>
+          )
+        },
+        {
+          title: "06. 4 Core Data Types & type()",
+          tag: "Data Types",
+          heading: "int, float, str, bool & The String-Addition Trap",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <table className="w-full border-collapse text-xs self-start">
+                <thead><tr><th className={`border p-2 text-left ${th(dm)}`}>Type</th><th className={`border p-2 text-left ${th(dm)}`}>Example</th><th className={`border p-2 text-left ${th(dm)}`}>Use</th></tr></thead>
+                <tbody>
+                  <tr><td className={`border p-2 font-mono text-sky-500 font-bold ${td(dm)}`}>int</td><td className={`border p-2 font-mono ${td(dm)}`}>qty = 2</td><td className={`border p-2 ${td(dm)}`}>Counts, whole prices</td></tr>
+                  <tr><td className={`border p-2 font-mono text-emerald-500 font-bold ${td(dm)}`}>float</td><td className={`border p-2 font-mono ${td(dm)}`}>rating = 4.5</td><td className={`border p-2 ${td(dm)}`}>Ratings, taxes, averages</td></tr>
+                  <tr><td className={`border p-2 font-mono text-amber-500 font-bold ${td(dm)}`}>str</td><td className={`border p-2 font-mono ${td(dm)}`}>dish = "Pizza"</td><td className={`border p-2 ${td(dm)}`}>Text, IDs, platforms</td></tr>
+                  <tr><td className={`border p-2 font-mono text-purple-500 font-bold ${td(dm)}`}>bool</td><td className={`border p-2 font-mono ${td(dm)}`}>is_late = True</td><td className={`border p-2 ${td(dm)}`}>Flags &amp; filters</td></tr>
+                </tbody>
+              </table>
+              <CodeBlock
+                darkMode={dm}
+                label="types_trap.py"
+                code={`print(type(280), type(4.5), type("Zomato"), type(True))
+
+# Trap: str + str concatenates instead of adding!
+print(280 + 240)          # numeric add
+print("280" + "240")      # text join!`}
+                output={`<class 'int'> <class 'float'> <class 'str'> <class 'bool'>\n520\n280240`}
+              />
+            </div>
+          )
+        },
+        {
+          title: "07. Type Casting & ValueError Fix",
+          tag: "Data Cleaning Pattern",
+          heading: "Cleaning Dirty Strings Before int() / float()",
+          render: (dm) => (
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <CodeBlock
+                  darkMode={dm}
+                  label="Crash: uncleaned string"
+                  code={`raw_price = "₹280"
+price = int(raw_price)  # crashes!`}
+                  error={`ValueError: invalid literal for int() with base 10: '₹280'`}
+                />
+                <CodeBlock
+                  darkMode={dm}
+                  label="Fix: clean first, then cast"
+                  code={`raw_price = "  ₹280 "
+clean_price = int(raw_price.strip().replace("₹", ""))
+print(clean_price, type(clean_price))
+print("Decimal to int:", int(float("45.8")))`}
+                  output={`280 <class 'int'>\nDecimal to int: 45`}
+                />
+              </div>
+              <MiniCastChecker darkMode={dm} />
+            </div>
+          )
+        },
+        {
+          title: "08. F-Strings & input()",
+          tag: "I/O Formatting",
+          heading: "F-Strings & Casting input() Values",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CodeBlock
+                darkMode={dm}
+                label="f_strings.py"
+                code={`dish, qty, price = "Margherita Pizza", 3, 280
+subtotal = qty * price
+final = subtotal * 1.05   # +5% GST
+print(f"{dish} x{qty} | Sub: ₹{subtotal:,} | Total: ₹{final:,.2f}")`}
+                output={`Margherita Pizza x3 | Sub: ₹840 | Total: ₹882.00`}
+              />
+              <CodeBlock
+                darkMode={dm}
+                label="user_input.py (input() ALWAYS returns str)"
+                code={`dish = input("Dish: ")
+price = float(input("Price (₹): "))
+qty = int(input("Qty: "))
+print(f"Bill: {qty} x {dish} = ₹{price * qty:.2f}")`}
+                output={`Bill: 2 x Paneer Tikka = ₹480.00`}
+              />
+            </div>
+          )
+        },
+        {
+          title: "09. Quick Operators Preview",
+          tag: "Bridge to Day 3",
+          heading: "Fast Arithmetic & Comparison Snippet",
+          render: (dm) => (
+            <CodeBlock
+              darkMode={dm}
+              label="quick_ops.py"
+              code={`delivery_mins = 125
+rating = 2.0
+
+hrs = delivery_mins // 60     # whole hours -> 2
+mins = delivery_mins % 60     # remainder   -> 5
+is_late = delivery_mins > 45  # bool -> True
+is_low = rating <= 2.0        # bool -> True
+
+print(f"Time: {hrs}h {mins}m | Late: {is_late} | Low Rating: {is_low}")`}
+              output={`Time: 2h 5m | Late: True | Low Rating: True`}
+            />
+          )
+        },
+        {
+          title: "10. Capstone Snippet: Order Audit",
+          tag: "Putting Day 2 Together",
+          heading: "Complete Single-Order Cleaning & Audit Script",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+              <CodeBlock
+                darkMode={dm}
+                label="order_audit.py"
+                code={`raw_dish = "  margherita pizza "
+raw_price = "₹280"
+qty, delivery_mins, rating = 3, 55, 1.5
+
+dish = raw_dish.strip().title()
+price = int(raw_price.replace("₹", ""))
+subtotal = price * qty
+final = subtotal * 1.05
+
+print(f"{dish} x{qty} -> ₹{final:.2f}")
+print(f"Late: {delivery_mins > 45} | Low: {rating <= 2.0}")`}
+                output={`Margherita Pizza x3 -> ₹882.00\nLate: True | Low: True`}
+              />
+              <MiniBarChart
+                darkMode={dm}
+                title="Order Billing (₹)"
+                prefix="₹"
+                data={[
+                  { label: "Unit", value: 280, color: "#38bdf8" },
+                  { label: "Subtotal", value: 840, color: "#34d399" },
+                  { label: "+5% GST", value: 882, color: "#fbbf24" }
+                ]}
+              />
+            </div>
+          )
+        },
+        {
+          title: "11. Hands-On Lab (4 Tasks)",
+          tag: "Jupyter Practice",
+          heading: "Practical Coding Exercises",
+          render: (dm) => (
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-sky-500">1. Order Profile:</strong> Create <code>order_id</code>, <code>dish</code>, <code>price</code>, <code>qty</code>, <code>is_delivered</code> and print each <code>type()</code>.</div>
+                <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-emerald-500">2. Clean &amp; Cast:</strong> Convert <code>"₹360"</code> &rarr; <code>int</code> and <code>"4.5"</code> &rarr; <code>float</code>; multiply price by 2.</div>
+                <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-amber-500">3. Time Split:</strong> Use <code>//</code> and <code>%</code> on <code>delivery_mins = 140</code> to print <code>2 hr 20 mins</code>.</div>
+                <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-purple-500">4. Bill Input:</strong> Use <code>input()</code> for dish, price, qty; apply 10% discount; print via f-string.</div>
+              </div>
+              <button onClick={() => setSolOpen(s => !s)} className="self-start px-3 py-1 rounded bg-sky-500 text-slate-950 font-bold text-xs">
+                {solOpen ? "Hide Solutions" : "Show Reference Solutions"}
+              </button>
+              {solOpen && (
+                <CodeBlock
+                  darkMode={dm}
+                  label="solutions.py"
+                  code={`p, r = int("₹360".replace("₹", "")), float("4.5")
+print(p * 2, r)                                   # 720 4.5
+print(f"{140 // 60} hr {140 % 60} mins")          # 2 hr 20 mins
+d, pr, q = input("Dish: "), float(input("₹: ")), int(input("Qty: "))
+print(f"{d}: ₹{pr * q * 0.90:.2f}")`}
+                />
+              )}
+            </div>
+          )
+        },
+        {
+          title: "12. Written Assessment (25 Marks)",
+          tag: "Student Practice • Pen & Paper / Notebook",
+          heading: "Day 2 Written Assessment",
+          render: (dm) => <Day2WrittenAssessment darkMode={dm} />
+        },
+        {
+          title: "13. Summary & Day 3 Preview",
+          tag: "Wrap-Up",
+          heading: "Day 2 Summary & Next Session",
+          render: (dm) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div className={`p-4 rounded-lg border ${c(dm)}`}>
+                <div className="font-mono font-bold text-sky-500 text-xs mb-2">KEY TAKEAWAYS</div>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>Use <code>snake_case</code> variables &amp; avoid built-in names</li>
+                  <li>Check column types with <code>type()</code></li>
+                  <li>Strip symbols (<code>₹</code>, spaces) before <code>int()</code>/<code>float()</code></li>
+                  <li>Always cast <code>input()</code> before doing math</li>
+                </ul>
+              </div>
+              <div className={`p-4 rounded-lg border ${c(dm)}`}>
+                <div className="font-mono font-bold text-emerald-500 text-xs mb-2">NEXT: DAY 3</div>
+                <p><code>03_operators_and_expressions.ipynb</code></p>
+                <p className="opacity-75 mt-1">BODMAS precedence, Arithmetic (7), Comparison (6), Logical (3 + Truth Table), Assignment (8), and Simple Analytics Calculator.</p>
+              </div>
+            </div>
+          )
+        }
+      ];
+
+      return <DeckShell slides={slides} brandLabel="DAY 2 • PYTHON BASICS" footerText="Data Analytics Using Python & Power BI • Day 2" />;
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<Day2App />);
+
+  </script>
+</body>
+</html>

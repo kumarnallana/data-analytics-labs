@@ -1,0 +1,161 @@
+order_id, order_date, order_time, day_of_week, platform, customer_id, dish           , category   , quantity, unit_price, delivery_mins, order_status, rating, payment_method
+ORD-1106, 2026-02-11, 21:23     , Wednesday  , Website , CUST-212   , Gulab Jammun   , Main Course,        1,        190,          25.0, Delivered   ,    5.0, UPI
+ORD-1109, 2026-02-18, 22:36     , Wednesday  , Zomato  , CUST-280   , Mutton Biryani , Main Course,        2,        360,          30.0, Delivered   ,    3.0, UPI
+ORD-1142, 2026-03-07, 16:59     , Saturday   , Zomato  , CUST-261   , Mutton Biryani , Main Course,        2,        360,          36.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1056, 2026-01-14, 21:41     , Wednesday  , Zomato  , CUST-262   , Chicken 65     , Starters   ,        1,        250,          30.0, Delivered   ,    4.0, Wallet
+ORD-1095, 2026-02-04, 23:19     , Wednesday  , Website , CUST-269   , Chicken Biryani, Main Course,        1,        280,          33.0, Delivered   ,    5.0, UPII
+ORD-1030, 2026-01-14, 19:56     , Wednesday  , Swigy   , CUST-248   , Chicken Biryani, Main Course,        1,        280,          23.0, Delivered   ,    4.0, Card
+ORD-1102, 2026-02-15, 23:02     , Sunday     , Swiggy  , CUST-239   , Dal Tadka      , Main Course,        2,        170,          68.0, Delivered   ,    3.0, Wallet
+ORD-1052, 2026-01-01, 20:30     , Thursday   , Swiggy  , CUST-233   , Paneer Tikka   , Starters   ,        1,        240,          25.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1101, 2026-02-01, 19:47     , Sunday     , Zomato  , CUST-258   , Chicken Biryani, Main Course,        1,        280,          51.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1143, 2026-03-07, 22:03     , Saturday   , Website , CUST-248   , Mutton Biryani , Main Course,        1,        360,          62.0, Delivered   ,    3.0, Wallet
+ORD-1020, 2026-01-30, 22:54     , Friday     , Swiggy  , CUST-202   , Chicken Biryani, Main Course,        4,        280,          55.0, Delivered   ,    1.0, UPI
+ORD-1085, 2026-02-03, 20:43     , Tuesday    , Zomato  , CUST-260   , Dal Tadka      , Main Course,        1,        170,          22.0, Delivered   ,       , Cash on Delivery
+ORD-1016, 2026-01-22, 20:33     , Thursday   , Zomato  , CUST-203   , Chicken Biryani, Main Course,        1,        280,          22.0, Delivered   ,    3.0, 
+ORD-1067, 2026-02-22, 20:35     , Sunday     , Zomato  , CUST-277   , Chiken 65      , Main Course,        1,        280,          44.0, Delivered   ,    2.0, Wallet
+ORD-1025, 2026-01-23, 20:08     , Friday     , Swiggy  , CUST-210   , Panner Tikka   , Main Course,        1,        280,          49.0, Delivered   ,    4.0, UPI
+ORD-1031, 2026-01-29, 11:57     , Thursday   , Zomato  , CUST-246   , Veg Fried Rice , Main Course,        2,        190,          26.0, Delivered   ,    5.0, Wallet
+ORD-1129, 2026-03-26, 22:53     , Thursday   , Swiggy  , CUST-280   , Paneer Tikka   , Starters   ,        2,        240,          26.0, Delivered   ,    4.0, Card
+ORD-1148, 2026-03-31, 21:43     , Tuesday    , Zomato  , CUST-210   , Mutton Biryani , Main Course,        1,        360,          34.0, Delivered   ,    4.0, Card
+ORD-1099, 2026-02-26, 19:48     , Thursday   , Swiggy  , CUST-230   , Paneer Tikka   , Starters   ,        2,        240,          22.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1017, 2026-01-21, 19:02     , Wednesday  , Website , CUST-263   , Chicken Biryani, Main Course,        1,        280,          37.0, Delivered   ,    4.0, Card
+ORD-1076, 2026-02-10, 21:05     , Tuesday    , Zomato  , CUST-216   , Chicken 65     , Starters   ,        1,        250,          31.0, Delivered   ,    4.0, Card
+ORD-1019, 2026-01-24, 22:15     , Saturday   , Zomato  , CUST-224   , Paneer Tikka   , Starters   ,        1,        240,          62.0, Delivered   ,    1.0, Cash on Delivery
+ORD-1013, 2026-01-05, 19:49     , Monday     , Website , CUST-263   , Dal Tadka      , Main Course,        2,        170,              , Delivered   ,    5.0, UPI
+ORD-1010, 2026-01-04, 19:43     , Sunday     , Zomato  , CUST-260   , Chicken Biryani, Main Course,        1,        280,          52.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1032, 2026-01-08, 13:56     , Thursday   , Zomato  , CUST-253   , Chicken Biryani, Main Course,        3,        280,          25.0, Delivered   ,    4.0, Card
+ORD-1019, 2026-01-24, 22:15     , Saturday   , Zomato  , CUST-224   , Paneer Tikka   , Starters   ,        1,        240,          62.0, Delivered   ,    1.0, Cash on Delivery
+ORD-1098, 2026-02-04, 18:05     , Wednesday  , Swiggy  , CUST-203   , Veg Fried Rice , Main Course,        2,        190,          29.0, Delivered   ,    5.0, UPI
+ORD-1057, 2026-01-08, 12:17     , Thursday   , Website , CUST-279   , Chicken Biryani, Main Course,        1,        280,          37.0, Delivered   ,    5.0, Wallet
+ORD-1132, 2026-03-10, 17:10     , Tuesday    , Swiggy  , CUST-233   , Chicken 65     , Starters   ,        1,        250,          33.0, Delivered   ,    4.0, UPI
+ORD-1105, 2026-02-21, 14:27     , Saturday   , Zomato  , CUST-259   , Chicken Biryani, Main Course,        1,        280,          48.0, Delivered   ,    4.0, Wallet
+ORD-1137, 2026-03-04, 20:50     , Wednesday  , Swiggy  , CUST-264   , Chicken Biryani, Main Course,        2,        280,          29.0, Delivered   ,    5.0, UPI
+ORD-1079, 2026-02-12, 22:24     , Thursday   , Zomato  , CUST-231   , Mutton Biryani , Main Course,        1,        360,          35.0, Delivered   ,    3.0, Wallet
+ORD-1061, 2026-01-09, 20:46     , Friday     , Zomato  , CUST-224   , Chicken Biryani, Main Course,        1,        280,          41.0, Delivered   ,    4.0, Card
+ORD-1116, 2026-03-19, 20:40     , Thursday   , Zomato  , CUST-242   , Chicken Biryani, Main Course,        1,        280,          36.0, Delivered   ,    5.0, Card
+ORD-1003, 2026-01-06, 16:17     , Tuesday    , Zomato  , CUST-212   , Chkn Biryani   , Desserts   ,        1,         90,          33.0, Delivered   ,    5.0, Wallet
+ORD-1124, 2026-03-23, 20:33     , Monday     , Swiggy  , CUST-250   , Mutton Biryani , Main Course,        3,        360,          23.0, Delivered   ,    5.0, Wallet
+ORD-1046, 2026-01-03, 20:44     , Saturday   , Zomato  , CUST-243   , Chicken Biryani, Main Course,        1,        280,              , Delivered   ,    2.0, Wallet
+ORD-1043, 2026-01-18, 22:29     , Sunday     , Zomato  , CUST-272   , Paneer Tikka   , Starters   ,        1,        240,          62.0, Cancled     ,    2.0, Cash on Delivery
+ORD-1070, 2026-02-23, 20:34     , Monday     , Zomato  , CUST-256   , Chicken Biryani, Main Course,        1,        280,          22.0, Delivered   ,    3.0, Cash on Delivery
+ORD-1091, 2026-02-05, 16:33     , Thursday   , Swiggy  , CUST-262   , Chicken Biryani, Main Course,        1,        280,          32.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1027, 2026-01-18, 11:42     , Sunday     , Swiggy  , CUST-218   , Chicken Biryani, Main Course,        2,        280,          38.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1139, 2026-03-26, 11:24     , Thursday   , Website , CUST-248   , Chicken Biryani, Main Course,        1,        280,              , Delivered   ,    5.0, Cash on Delivery
+ORD-1083, 2026-02-02, 20:43     , Monday     , Website , CUST-256   , Gulab Jamun    , Desserts   ,        2,         90,          25.0, Delivered   ,    4.0, UPI
+ORD-1097, 2026-02-12, 20:15     , Thursday   , Website , CUST-270   , Chicken Biryani, Main Course,        2,        280,          30.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1147, 2026-03-26, 13:01     , Thursday   , Zomato  , CUST-205   , Veg Fried Rice , Main Course,        2,        190,          33.0, Delivered   ,    4.0, Card
+ORD-1037, 2026-01-30, 20:54     , Friday     , Zomato  , CUST-253   , Dal Tadka      , Main Course,        1,        170,          47.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1082, 2026-02-26, 16:39     , Thursday   , Swiggy  , CUST-269   , Veg Fried Rice , Main Course,        3,        190,          37.0, Delivered   ,    5.0, Wallet
+ORD-1023, 2026-01-19, 23:33     , Monday     , Zomato  , CUST-224   , Gulab Jamun    , Desserts   ,        1,         90,          29.0, Delivered   ,    4.0, UPI
+ORD-1144, 2026-03-13, 19:44     , Friday     , Zomato  , CUST-211   , Dal Tadka      , Main Course,        1,        170,          37.0, Delivered   ,    3.0, Wallet
+ORD-1068, 2026-02-10, 18:04     , Tuesday    , Swiggy  , CUST-281   , Dal Tadka      , Main Course,        2,        170,          29.0, Delivered   ,    5.0, Card
+ORD-1115, 2026-02-08, 22:51     , Sunday     , Swiggy  , CUST-256   , Mutton Biryani , Main Course,        2,        360,          50.0, Delivered   ,    3.0, UPI
+ORD-1012, 2026-01-31, 15:32     , Saturday   , Swiggy  , CUST-281   , Chicken Briyani, Starters   ,        1,        240,          51.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1066, 2026-02-15, 21:27     , Sunday     , Zomato  , CUST-213   , Veg Fried Rice , Main Course,        2,        190,          68.0, Delivered   ,    1.0, Card
+ORD-1086, 2026-02-15, 13:04     , Sunday     , Zomato  , CUST-282   , Mutton Biryani , Main Course,        2,        360,          43.0, Delivered   ,    4.0, Wallet
+ORD-1007, 2026-01-21, 14:43     , Wednesday  , Zomato  , CUST-205   , Butter Naan    , Breads     ,        1,         50,          24.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1028, 2026-01-24, 20:38     , Saturday   , Zomato  , CUST-234   , Mutton Biryani , Main Course,        2,        360,          43.0, Delivered   ,       , Wallet
+ORD-1077, 2026-02-09, 21:30     , Monday     , Zomato  , CUST-277   , Paneer Tikka   , Starters   ,        1,        240,          30.0, Delivered   ,    5.0, Card
+ORD-1140, 2026-03-12, 21:06     , Thursday   , Swiggy  , CUST-206   , Butter Naan    , Breads     ,        1,         50,          27.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1127, 2026-03-26, 19:44     , Thursday   , Swiggy  , CUST-268   , Butter Naan    , Breads     ,        2,         50,          35.0, Delivered   ,    4.0, UPI
+ORD-1042, 2026-01-08, 21:57     , Thursday   , Swiggy  , CUST-255   , Butter Naan    , Breads     ,        1,         50,          38.0, Delivered   ,    4.0, Card
+ORD-1005, 2026-01-08, 12:54     , Thursday   , Zomato  , CUST-282   , chicken biryani, Main Course,        1,        280,          33.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1136, 2026-03-16, 19:05     , Monday     , Zomato  , CUST-278   , Chicken Biryani, Main Course,        1,        280,          31.0, Delivered   ,    4.0, Wallet
+ORD-1033, 2026-01-02, 14:12     , Friday     , Swiggy  , CUST-230   , Paneer Tikka   , Starters   ,        1,        240,          35.0, Delivered   ,    4.0, Card
+ORD-1128, 2026-03-01, 19:13     , Sunday     , Zomato  , CUST-218   , Butter Naan    , Breads     ,        1,         50,          37.0, Delivered   ,    3.0, Card
+ORD-1133, 2026-03-04, 12:18     , Wednesday  , Zomato  , CUST-266   , Chicken Biryani, Main Course,        1,        280,          24.0, Delivered   ,    5.0, Cash on Delivry
+ORD-1069, 2026-02-09, 12:03     , Monday     , Zomato  , CUST-273   , Chicken Biryani, Main Course,        2,        280,          36.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1011, 2026-01-01, 12:43     , Thursday   , Website , CUST-244   , Butter Naan    , Breads     ,        2,         50,          27.0, Delivered   ,    4.0, UPI
+ORD-1096, 2026-02-24, 17:37     , Tuesday    , Swiggy  , CUST-213   , Chicken Biryani, Main Course,        1,        280,          30.0, Delivered   ,    3.0, Wallet
+ORD-1110, 2026-02-09, 15:58     , Monday     , Zomato  , CUST-273   , Chicken Biryani, Main Course,        3,        280,          22.0, Delivered   ,    3.0, Wallet
+ORD-1001, 2026-01-21, 21:15     , Wednesday  , Zomato  , CUST-270   , Butter Naan    , Breads     ,        2,         50,          23.0, Delivered   ,    3.0, UPI
+ORD-1120, 2026-03-29, 21:39     , Sunday     , Zomato  , CUST-257   , Gulab Jamun    , Desserts   ,        1,         90,          63.0, Delivered   ,    1.0, UPI
+ORD-1112, 2026-02-20, 19:28     , Friday     , Swiggy  , CUST-235   , Paneer Tikka   , Starters   ,        1,        240,          51.0, Delivered   ,    2.0, Card
+ORD-1065, 2026-01-26, 20:15     , Monday     , Zomato  , CUST-280   , Butter Naan    , Breads     ,        2,         50,          34.0, Delivered   ,    4.0, Card
+ORD-1045, 2026-01-27, 22:33     , Tuesday    , Zomato  , CUST-237   , Chicken Biryani, Main Course,        1,        280,          32.0, Delivered   ,    5.0, Card
+ORD-1087, 2026-02-10, 20:30     , Tuesday    , Zomato  , CUST-238   , Mutton Biryani , Main Course,        1,        360,              , Cancelled   ,       , Cash on Delivery
+ORD-1029, 2026-01-28, 21:53     , Wednesday  , Zomato  , CUST-282   , Chicken Biryani, Main Course,        2,        280,          36.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1041, 2026-01-02, 21:54     , Friday     , Swiggy  , CUST-274   , Mutton Biryani , Main Course,        3,        360,          60.0, Delivered   ,    2.0, Card
+ORD-1113, 2026-02-14, 21:37     , Saturday   , Zomato  , CUST-251   , Veg Fried Rice , Main Course,        1,        190,          48.0, Delivered   ,    1.0, UPI
+ORD-1026, 2026-01-19, 12:34     , Monday     , Zomato  , CUST-209   , Chicken Biryani, Main Course,        3,        280,         112.0, Delivered   ,    4.0, Card
+ORD-1024, 2026-01-31, 14:37     , Saturday   , Swiggy  , CUST-275   , Veg Fried Rice , Main Course,        1,        190,          43.0, Delivered   ,    3.0, Cash on Delivery
+ORD-1118, 2026-03-06, 21:33     , Friday     , Swiggy  , CUST-283   , Dal Tadka      , Main Course,        1,        170,          55.0, Delivered   ,    1.0, Card
+ORD-1080, 2026-02-24, 23:24     , Tuesday    , Zomatto , CUST-220   , Veg Fried Rice , Main Course,        2,        190,          26.0, Delivered   ,    4.0, Wallet
+ORD-1040, 2026-01-10, 21:21     , Saturday   , Zomato  , CUST-240   , Gulab Jamun    , Desserts   ,        1,         90,          54.0, Delivered   ,    1.0, Card
+ORD-1094, 2026-02-16, 22:35     , Monday     , Zomato  , CUST-282   , Veg Fried Rice , Main Course,        2,        190,          31.0, Delivered   ,    5.0, Wallet
+ORD-1125, 2026-03-21, 20:35     , Saturday   , Swiggy  , CUST-285   , Chicken Biryani, Main Course,        2,        280,          45.0, Delivered   ,    2.0, Card
+ORD-1109, 2026-02-18, 22:36     , Wednesday  , Zomato  , CUST-280   , Mutton Biryani , Main Course,        2,        360,          30.0, Delivered   ,    3.0, UPI
+ORD-1135, 2026-03-01, 19:45     , Sunday     , Swiggy  , CUST-237   , Butter Naan    , Breads     ,        1,         50,          39.0, Delivered   ,    4.0, Wallet
+ORD-1048, 2026-01-13, 17:34     , Tuesday    , Swiggy  , CUST-229   , Paneer Tikka   , Starters   ,        2,        240,          35.0, Delivered   ,    4.0, Wallet
+ORD-1042, 2026-01-08, 21:57     , Thursday   , Swiggy  , CUST-255   , Butter Naan    , Breads     ,        1,         50,          38.0, Delivered   ,    4.0, Card
+ORD-1062, 2026-01-09, 15:06     , Friday     , Swiggy  , CUST-239   , Chicken Biryani, Main Corse ,        1,        280,          52.0, Delivered   ,    2.0, UPI
+ORD-1074, 2026-02-25, 21:00     , Wednesday  , Swiggy  , CUST-225   , Paneer Tikka   , Starters   ,        1,        240,          37.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1034, 2026-01-13, 22:49     , Tuesday    , Zomato  , CUST-269   , PANEER TIKKA   , Main Course,        1,        190,          25.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1121, 2026-03-10, 11:22     , Tuesday    , Swiggy  , CUST-208   , Chicken Biryani, Main Course,        1,        280,          24.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1119, 2026-03-09, 21:48     , Monday     , Swiggy  , CUST-281   , Chicken Biryani, Main Course,        4,        280,          36.0, Delivered   ,    5.0, 
+ORD-1126, 2026-03-22, 20:41     , Sunday     , Swiggy  , CUST-211   , Mutton Biryani , Main Course,        2,        360,          52.0, Delivered   ,    3.0, Cash on Delivery
+ORD-1063, 2026-01-02, 15:44     , Friday     , Website , CUST-214   , Veg Fried Rice , Main Course,        2,        190,          44.0, Delivered   ,    4.0, UPI
+ORD-1006, 2026-01-09, 12:38     , Friday     , Swiggy  , CUST-260   , Chkn Biryani   , Starters   ,        1,        240,          43.0, Delivered   ,    5.0, Wallet
+ORD-1149, 2026-03-09, 19:47     , Monday     , Zomato  , CUST-216   , Paneer Tikka   , Starters   ,        3,        240,          36.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1068, 2026-02-10, 18:04     , Tuesday    , Swiggy  , CUST-281   , Dal Tadka      , Main Course,        2,        170,          29.0, Delivered   ,    5.0, Card
+ORD-1054, 2026-01-23, 14:06     , Friday     , Websitte, CUST-216   , Chicken Biryani, Main Course,        2,        280,          46.0, Delivered   ,    4.0, UPI
+ORD-1006, 2026-01-09, 12:38     , Friday     , Swiggy  , CUST-260   , Paneer Tikka   , Starters   ,        1,        240,          43.0, Delivered   ,    5.0, Wallet
+ORD-1150, 2026-03-20, 23:31     , Friday     , Zomato  , CUST-223   , Chicken Biryani, Main Course,        1,        280,          58.0, Delivered   ,    2.0, Wallet
+ORD-1125, 2026-03-21, 20:35     , Saturday   , Swiggy  , CUST-285   , Chicken Biryani, Main Course,        2,        280,          45.0, Delivered   ,    2.0, Card
+ORD-1050, 2026-01-14, 21:03     , Wednesday  , Zomato  , CUST-244   , Muton Biryani  , Main Course,        1,        360,          35.0, Delivered   ,    4.0, Wallet
+ORD-1036, 2026-01-04, 21:16     , Sunday     , Zomato  , CUST-269   , Mutton Biryani , Main Course,        1,        360,          50.0, Delivered   ,    3.0, Card
+ORD-1081, 2026-02-19, 19:54     , Thursday   , Zomato  , CUST-219   , Paneer Tikka   , Starters   ,        1,        240,          26.0, Delivered   ,    3.0, Wallet
+ORD-1078, 2026-02-28, 23:32     , Saturday   , Zomato  , CUST-276   , Chicken Biryani, Main Course,        2,        280,              , Delivered   ,    2.0, Wallet
+ORD-1035, 2026-01-09, 23:16     , Friday     , Zomato  , CUST-241   , Paneer Tikka   , Starters   ,        1,        240,          67.0, Delivered   ,    3.0, Wallet
+ORD-1047, 2026-01-27, 23:37     , Tuesday    , Website , CUST-274   , Chicken Biryani, Main Course,        3,        280,          33.0, Delivered   ,    4.0, Wallet
+ORD-1008, 2026-01-31, 21:13     , Saturday   , Zomto   , CUST-259   , Mutton Biryani , Main Course,        3,        360,              , Cancelled   ,    1.0, Card
+ORD-1044, 2026-01-24, 17:53     , Saturday   , Website , CUST-261   , Mutton Biryani , Main Course,        1,        360,          43.0, Delivered   ,    4.0, Wallet
+ORD-1071, 2026-02-22, 11:48     , Sunday     , Swiggy  , CUST-223   , Chicken Biryani, Main Course,        1,        280,          51.0, Delivered   ,    4.0, 
+ORD-1123, 2026-03-11, 21:03     , Wednesday  , Zomato  , CUST-211   , Chicken 65     , Starters   ,        2,        250,              , Cancelled   ,       , Card
+ORD-1111, 2026-02-17, 20:21     , Tuesday    , Zomato  , CUST-273   , Chicken Biryani, Main Course,        1,        280,              , Delivered   ,    4.0, UPI
+ORD-1092, 2026-02-15, 13:48     , Sunday     , SWIGGY  , CUST-251   , Chicken 65     , Starters   ,        2,        250,          37.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1084, 2026-02-23, 19:20     , Monday     , Swiggy  , CUST-219   , Buter Naan     , Main Course,        1,        280,          27.0, Delivered   ,    4.0, Card
+ORD-1145, 2026-03-27, 20:06     , Friday     , Zomato  , CUST-278   , Veg Fried Rice , Main Course,        1,        190,          40.0, Delivered   ,    4.0, Wallet
+ORD-1146, 2026-03-12, 21:58     , Thursday   , Zomato  , CUST-208   , Gulab Jamun    , Desserts   ,        1,         90,          34.0, Delivered   ,    4.0, UPI
+ORD-1090, 2026-02-21, 22:02     , Saturday   , Swiggy  , CUST-238   , Butter Naan    , Breads     ,        1,         50,          61.0, Delivered   ,    1.0, Cash on Delivery
+ORD-1009, 2026-01-18, 21:27     , Sunday     , Website , CUST-218   , Mutton Biryani , Main Course,        1,        360,              , Cancelled   ,       , Wallet
+ORD-1114, 2026-02-07, 15:18     , Saturday   , Zomato  , CUST-223   , Chicken Biryani, Main Course,        2,        280,          47.0, Delivered   ,    4.0, Card
+ORD-1014, 2026-01-27, 14:03     , Tuesday    , Zomato  , CUST-263   , Paneer Tikka   , Starters   ,        1,        240,          26.0, Delivered   ,    3.0, UPI
+ORD-1060, 2026-01-23, 21:23     , Friday     , Zomato  , CUST-271   , Paneer Tikka   , Starters   ,        1,        240,          59.0, Delivered   ,    2.0, Cash on Delivery
+ORD-1138, 2026-03-10, 21:15     , Tuesday    , Swiggy  , CUST-268   , Chicken Biryani, Main Course,        2,        280,          38.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1004, 2026-01-26, 21:07     , Monday     , Website , CUST-281   , Mutton Biryani , Main Course,        2,        360,          24.0, Delivered   ,    3.0, Cash on Delivery
+ORD-1018, 2026-01-16, 14:06     , Friday     , Zomato  , CUST-260   , Mutton Biryani , Main Course,        1,        360,          38.0, Delivered   ,    2.0, UPI
+ORD-1039, 2026-01-10, 20:37     , Saturday   , Swiggy  , CUST-228   , Mutton Biryani , Main Course,        1,        360,          40.0, Delivered   ,    4.0, Wallet
+ORD-1073, 2026-02-11, 21:42     , Wednesday  , Website , CUST-259   , Chicken 65     , Starters   ,        2,        250,          32.0, Delivered   ,    3.0, UPI
+ORD-1141, 2026-03-22, 21:40     , Sunday     , Zomato  , CUST-259   , Chicken Biryani, Main Course,        2,        280,              , Cancelled   ,    1.0, UPI
+ORD-1134, 2026-03-08, 16:59     , Sunday     , Zomato  , CUST-231   , Chicken Biryani, Main Course,        1,        280,          37.0, Delivered   ,    3.0, Wallet
+ORD-1064, 2026-01-15, 23:16     , Thursday   , Website , CUST-252   , Paneer Tikka   , Starters   ,        2,        240,          23.0, Delivered   ,       , Wallet
+ORD-1055, 2026-01-22, 21:21     , Thursday   , Zomato  , CUST-256   , Mutton Biryani , Main Course,        1,        360,          36.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1108, 2026-02-24, 20:19     , Tuesday    , Zomato  , CUST-285   , Paneer Tikka   , Starters   ,        1,        240,          25.0, Delivered   ,    4.0, Wallet
+ORD-1051, 2026-01-03, 21:03     , Saturday   , Website , CUST-284   , Mutton Biryani , Main Course,        2,        360,          55.0, Delivered   ,    1.0, UPI
+ORD-1141, 2026-03-22, 21:40     , Sunday     , Zomato  , CUST-259   , Chicken Biryani, Main Course,        2,        280,              , Cancelled   ,    1.0, UPI
+ORD-1059, 2026-01-24, 21:15     , Saturday   , zomato  , CUST-203   , Veg Fried Rice , Main Course,        1,        190,          57.0, Delivered   ,    1.0, UPI
+ORD-1049, 2026-01-13, 21:25     , Tuesday    , Swiggy  , CUST-280   , Chicken 65     , Starters   ,        3,        250,          22.0, Delivered   ,    3.0, UPI
+ORD-1089, 2026-02-08, 20:40     , Sunday     , Zomato  , CUST-285   , Chicken Biryani, Main Course,        2,        280,         125.0, Delivered   ,    5.0, Card
+ORD-1022, 2026-01-24, 18:09     , Saturday   , Zomato  , CUST-270   , Chicken Biryani, Main Course,        1,        280,          45.0, Delivered   ,    2.0, UPI
+ORD-1058, 2026-01-06, 20:16     , Tuesday    , Zomato  , CUST-236   , Chicken 65     , Starters   ,        2,        250,          28.0, Delivered   ,    3.0, UPI
+ORD-1096, 2026-02-24, 17:37     , Tuesday    , Swiggy  , CUST-213   , Chicken Biryani, Main Course,        1,        280,          30.0, Delivered   ,    3.0, Wallet
+ORD-1130, 2026-03-27, 13:46     , Friday     , Zomato  , CUST-231   , Mutton Biryani , Main Course,        2,        360,          44.0, Delivered   ,       , Wallet
+ORD-1038, 2026-01-18, 20:24     , Sunday     , Swiggy  , CUST-239   , Veg Fried Rce  , Main Course,        2,        170,          52.0, Delivered   ,    5.0, Wallet
+ORD-1004, 2026-01-26, 21:07     , Monday     , Website , CUST-281   , Mutton Biryani , Main Course,        2,        360,          24.0, Delivered   ,    3.0, Cash on Delivery
+ORD-1002, 2026-01-07, 21:35     , Wednesday  , Zomato  , CUST-229   , Veg Fried Rice , Main Course,        1,        190,          22.0, Delivered   ,    5.0, Wallet
+ORD-1053, 2026-01-06, 12:37     , Tuesday    , Zomato  , CUST-249   , Chicken Biryani, Main Course,        2,        280,          28.0, Delivered   ,    3.0, Wallet
+ORD-1131, 2026-03-26, 21:19     , Thursday   , Website , CUST-225   , Butter Naan    , Breads     ,        3,         50,          36.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1104, 2026-02-09, 21:45     , Monday     , Zomato  , CUST-259   , Gulab Jamun    , Desserts   ,        1,         90,          25.0, Delivered   ,    5.0, Wallet
+ORD-1100, 2026-02-05, 15:51     , Thursday   , Zomato  , CUST-202   , Veg Fried Rice , Main Course,        1,        190,          29.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1117, 2026-03-30, 20:06     , Monday     , Zomato  , CUST-251   , Paneer Tikka   , Starters   ,        1,        240,          29.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1088, 2026-02-27, 15:00     , Friday     , Swiggy  , CUST-207   , Veg Fried Rice , Main Course,        2,        190,          44.0, Delivered   ,    4.0, Wallet
+ORD-1075, 2026-02-25, 20:08     , Wednesday  , Website , CUST-216   , Mutton Biryani , Main Course,        2,        360,          29.0, Delivered   ,    5.0, UPI
+ORD-1122, 2026-03-28, 21:24     , Saturday   , Zomato  , CUST-206   , Chkn Biryani   , Starters   ,        2,        240,          66.0, Delivered   ,    2.0, Wallet
+ORD-1051, 2026-01-03, 21:03     , Saturday   , Website , CUST-284   , Mutton Biryani , Main Course,        2,        360,          55.0, Delivered   ,       , UPI
+ORD-1021, 2026-01-16, 22:57     , Friday     , Zomato  , CUST-234   , Mutton Biryani , Main Course,        4,        360,              , Cancelled   ,    1.0, Wallet
+ORD-1072, 2026-02-09, 21:40     , Monday     , Swiggy  , CUST-253   , Gulab Jamun    , Desserts   ,        1,         90,          25.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1107, 2026-02-12, 11:37     , Thursday   , Website , CUST-253   , Paneer Tikka   , Starters   ,        2,        240,          35.0, Delivered   ,    5.0, Cash on Delivery
+ORD-1015, 2026-01-16, 13:16     , Friday     , Swiggy  , CUST-270   , Veg Fried Rice , Main Course,        4,        190,          44.0, Deliverd    ,    3.0, Card
+ORD-1093, 2026-02-01, 19:23     , Sunday     , Swiggy  , CUST-282   , Veg Fried Rice , Main Course,        2,        190,          38.0, Delivered   ,    4.0, Cash on Delivery
+ORD-1103, 2026-02-02, 17:27     , Monday     , Swiggy  , CUST-210   , Paneer Tikka   , Starters   ,        3,        240,          26.0, Delivered   ,       , UPI

@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 1: Data Analytics — Minimal Deck</title>
+  <!-- Modern Stack via CDN: Tailwind CSS, React 18, Babel, D3.js v7 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+            mono: ['Consolas', 'JetBrains Mono', 'Courier New', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    .code-pre { font-family: Consolas, 'Courier New', monospace; tab-size: 4; line-height: 1.5; }
+    
+  .tbl-wrap { max-height: 320px; overflow: auto; }
+  .tbl-wrap table { white-space: nowrap; font-size: 11.5px; }
+  .tbl-wrap th { position: sticky; top: 0; z-index: 2; }
+  tr.row-dirty { background: rgba(239, 68, 68, 0.14); }
+  td.cell-bad { background: rgba(220, 38, 38, 0.42); color: #fff; font-weight: 700; }
+
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    /* Minimal D3.js v7 Static Bar Chart */
+    function MiniBarChart({ data, title, prefix = "", suffix = "", height = 195, darkMode }) {
+      const svgRef = useRef(null);
+      useEffect(() => {
+        if (!svgRef.current || !window.d3) return;
+        const svg = d3.select(svgRef.current);
+        svg.selectAll("*").remove();
+        const width = 440;
+        const margin = { top: 22, right: 16, bottom: 32, left: 50 };
+        const iw = width - margin.left - margin.right;
+        const ih = height - margin.top - margin.bottom;
+
+        const g = svg.attr("viewBox", `0 0 ${width} ${height}`)
+          .attr("preserveAspectRatio", "xMidYMid meet")
+          .append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+        const x = d3.scaleBand().domain(data.map(d => d.label)).range([0, iw]).padding(0.35);
+        const y = d3.scaleLinear().domain([0, Math.max(d3.max(data, d => d.value) || 10, 10) * 1.2]).range([ih, 0]);
+        const axisCol = darkMode ? "#94a3b8" : "#475569";
+        const gridCol = darkMode ? "#1e293b" : "#e2e8f0";
+        const valCol = darkMode ? "#f8fafc" : "#0f172a";
+
+        g.append("g").call(d3.axisLeft(y).ticks(4).tickSize(-iw).tickFormat(""))
+          .selectAll("line").attr("stroke", gridCol);
+        g.selectAll(".domain").remove();
+
+        g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x))
+          .selectAll("text").attr("fill", axisCol).style("font-size", "11px").style("font-weight", "600");
+        g.append("g").call(d3.axisLeft(y).ticks(4))
+          .selectAll("text").attr("fill", axisCol).style("font-size", "10.5px");
+
+        g.selectAll("rect").data(data).enter().append("rect")
+          .attr("x", d => x(d.label)).attr("width", x.bandwidth())
+          .attr("y", d => y(d.value)).attr("height", d => ih - y(d.value))
+          .attr("rx", 4).attr("fill", d => d.color || "#38bdf8");
+
+        g.selectAll(".lbl").data(data).enter().append("text")
+          .attr("x", d => x(d.label) + x.bandwidth() / 2)
+          .attr("y", d => y(d.value) - 6).attr("text-anchor", "middle")
+          .attr("fill", valCol).style("font-size", "11px").style("font-weight", "700")
+          .text(d => `${prefix}${d.value}${suffix}`);
+      }, [data, prefix, suffix, height, darkMode]);
+
+      return (
+        <div className={`rounded-lg border p-3 ${darkMode ? "border-slate-800 bg-slate-950/60" : "border-slate-200 bg-slate-50"}`}>
+          {title && <div className="text-[11px] font-mono uppercase tracking-wider text-sky-500 font-semibold mb-1">{title}</div>}
+          <svg ref={svgRef} className="w-full block" style={{ height: `${height}px` }} />
+        </div>
+      );
+    }
+
+    /* Minimal Code Block with 1-Click Copy */
+    function CodeBlock({ label, code, output, error, darkMode }) {
+      const [copied, setCopied] = useState(false);
+      const copy = () => {
+        navigator.clipboard.writeText(code);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1200);
+      };
+      return (
+        <div className="flex flex-col gap-1.5">
+          <div className="rounded-lg border border-slate-800 overflow-hidden bg-slate-950">
+            <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+              <span>{label || "python"}</span>
+              <button onClick={copy} className="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-sky-400 font-semibold">
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <pre className="code-pre p-3 text-xs sm:text-[13px] text-slate-100 overflow-x-auto m-0">{code}</pre>
+          </div>
+          {output && (
+            <div className={`rounded-lg border px-3 py-2 font-mono text-xs whitespace-pre-wrap ${
+              darkMode ? "border-emerald-900/70 bg-emerald-950/30 text-emerald-300" : "border-emerald-300 bg-emerald-50 text-emerald-900"
+            }`}>
+              <span className="font-bold opacity-75">OUT: </span>{output}
+            </div>
+          )}
+          {error && (
+            <div className={`rounded-lg border px-3 py-2 font-mono text-xs whitespace-pre-wrap ${
+              darkMode ? "border-rose-900/70 bg-rose-950/30 text-rose-300" : "border-rose-300 bg-rose-50 text-rose-900"
+            }`}>
+              <span className="font-bold opacity-75">ERR: </span>{error}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* Minimal Slide Deck Shell */
+    function DeckShell({ slides, brandLabel, footerText }) {
+      const [current, setCurrent] = useState(0);
+      const [darkMode, setDarkMode] = useState(true);
+      const [editMode, setEditMode] = useState(false);
+
+      useEffect(() => {
+        document.documentElement.classList.toggle("dark", darkMode);
+        document.body.className = darkMode ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900";
+      }, [darkMode]);
+
+      useEffect(() => {
+        const onKey = (e) => {
+          if (editMode || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+          if (e.key === 'ArrowRight' || e.key === 'PageDown') setCurrent(c => Math.min(c + 1, slides.length - 1));
+          if (e.key === 'ArrowLeft' || e.key === 'PageUp') setCurrent(c => Math.max(c - 1, 0));
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [editMode, slides.length]);
+
+      const fullScreen = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      };
+
+      const slide = slides[current];
+      const pct = ((current + 1) / slides.length) * 100;
+      const btnBase = darkMode
+        ? "bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-800"
+        : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300";
+
+      return (
+        <div className="h-screen flex flex-col">
+          <header className={`flex flex-wrap items-center justify-between gap-2 px-5 py-2 border-b text-xs ${
+            darkMode ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"
+          }`}>
+            <span className="font-mono font-bold text-sky-500 tracking-wide">{brandLabel}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={current}
+                onChange={e => setCurrent(Number(e.target.value))}
+                className={`px-2 py-1 rounded border text-xs font-medium ${btnBase}`}
+              >
+                {slides.map((s, i) => <option key={i} value={i}>{s.title}</option>)}
+              </select>
+              <span className="font-mono opacity-60 px-1">{current + 1}/{slides.length}</span>
+              <button onClick={() => setCurrent(c => Math.max(0, c - 1))} disabled={current === 0} className={`px-2.5 py-1 rounded border disabled:opacity-30 ${btnBase}`}>&#8592;</button>
+              <button onClick={() => setCurrent(c => Math.min(slides.length - 1, c + 1))} disabled={current === slides.length - 1} className="px-2.5 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold disabled:opacity-30">&#8594;</button>
+              <button onClick={() => setDarkMode(d => !d)} className={`px-2 py-1 rounded border ${btnBase}`}>{darkMode ? "Light" : "Dark"}</button>
+              <button onClick={() => setEditMode(m => !m)} className={`px-2 py-1 rounded border ${editMode ? "bg-amber-400 text-slate-950 border-amber-400 font-bold" : btnBase}`}>{editMode ? "Edit ON" : "Edit"}</button>
+              <button onClick={fullScreen} className={`px-2 py-1 rounded border ${btnBase}`}>F11</button>
+            </div>
+          </header>
+
+          <div className={`w-full h-0.5 ${darkMode ? "bg-slate-800" : "bg-slate-200"}`}>
+            <div className="h-full bg-sky-500" style={{ width: `${pct}%` }} />
+          </div>
+
+          <main className="flex-1 flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+            <div
+              contentEditable={editMode}
+              suppressContentEditableWarning={true}
+              className={`w-full max-w-6xl h-full max-h-[700px] rounded-xl border p-6 sm:p-8 flex flex-col justify-between overflow-y-auto ${
+                darkMode ? "bg-slate-900/90 border-slate-800" : "bg-white border-slate-200 shadow-sm"
+              }`}
+            >
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-widest text-sky-500 font-semibold mb-1">{slide.tag}</div>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight mb-4">{slide.heading}</h2>
+                {slide.render(darkMode)}
+              </div>
+              <footer className={`flex justify-between items-center text-[11px] font-mono opacity-55 border-t pt-2.5 mt-4 ${
+                darkMode ? "border-slate-800" : "border-slate-200"
+              }`}>
+                <span>{footerText}</span>
+                <span>Slide {current + 1} of {slides.length}</span>
+              </footer>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    
+    const DATASETS = {"restaurant": {"title": "1. Restaurant & Food Delivery (50 Raw Orders \u2192 46 Clean Orders)", "cols_raw": ["order_id", "order_date", "order_time", "platform", "dish", "category", "quantity", "unit_price", "delivery_mins", "order_status", "rating", "payment_method"], "cols_clean": ["order_id", "order_date", "order_time", "day_of_week", "platform", "dish", "category", "quantity", "unit_price", "total_amount", "delivery_mins", "order_status", "rating", "payment_method"], "raw": [{"order_id": "ORD-1109", "order_date": "2026-02-18", "order_time": "22:36", "day_of_week": "Wednesday", "platform": "Zomato", "customer_id": "CUST-280", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 2, "unit_price": 360, "delivery_mins": "30.0", "order_status": "Delivered", "rating": "3.0", "payment_method": "UPI", "_row_num": 1, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1106", "order_date": "2026-02-11", "order_time": "21:23", "day_of_week": "Wednesday", "platform": "Website", "customer_id": "CUST-212", "dish": "Gulab Jammun", "category": "Main Course", "quantity": 1, "unit_price": 190, "delivery_mins": "25.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "UPI", "_row_num": 2, "_issue": "Typo in dish ('Gulab Jammun')", "_bad_cols": ["dish"]}, {"order_id": "ORD-1142", "order_date": "2026-03-07", "order_time": "16:59", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-261", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 2, "unit_price": 360, "delivery_mins": "36.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Cash on Delivery", "_row_num": 3, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1095", "order_date": "2026-02-04", "order_time": "23:19", "day_of_week": "Wednesday", "platform": "Website", "customer_id": "CUST-269", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "33.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "UPII", "_row_num": 4, "_issue": "Typo in payment_method ('UPII')", "_bad_cols": ["payment_method"]}, {"order_id": "ORD-1056", "order_date": "2026-01-14", "order_time": "21:41", "day_of_week": "Wednesday", "platform": "Zomato", "customer_id": "CUST-262", "dish": "Chicken 65", "category": "Starters", "quantity": 1, "unit_price": 250, "delivery_mins": "30.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Wallet", "_row_num": 5, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1030", "order_date": "2026-01-14", "order_time": "19:56", "day_of_week": "Wednesday", "platform": "Swigy", "customer_id": "CUST-248", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "23.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 6, "_issue": "Typo in platform ('Swigy')", "_bad_cols": ["platform"]}, {"order_id": "ORD-1102", "order_date": "2026-02-15", "order_time": "23:02", "day_of_week": "Sunday", "platform": "Swiggy", "customer_id": "CUST-239", "dish": "Dal Tadka", "category": "Main Course", "quantity": 2, "unit_price": 170, "delivery_mins": "68.0", "order_status": "Delivered", "rating": "3.0", "payment_method": "Wallet", "_row_num": 7, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1020", "order_date": "2026-01-30", "order_time": "22:54", "day_of_week": "Friday", "platform": "Swiggy", "customer_id": "CUST-202", "dish": "  Chicken Biryani ", "category": "Main Course", "quantity": 4, "unit_price": 280, "delivery_mins": "55.0", "order_status": "Delivered", "rating": "1.0", "payment_method": "UPI", "_row_num": 8, "_issue": "Casing/space in dish ('  Chicken Biryani ')", "_bad_cols": ["dish"]}, {"order_id": "ORD-1052", "order_date": "2026-01-01", "order_time": "20:30", "day_of_week": "Thursday", "platform": "Swiggy", "customer_id": "CUST-233", "dish": "Paneer Tikka", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": "25.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Cash on Delivery", "_row_num": 9, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1085", "order_date": "2026-02-03", "order_time": "20:43", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-260", "dish": "Dal Tadka", "category": "Main Course", "quantity": 1, "unit_price": 170, "delivery_mins": "22.0", "order_status": "Delivered", "rating": "NULL", "payment_method": "Cash on Delivery", "_row_num": 10, "_issue": "Missing rating (NULL)", "_bad_cols": ["rating"]}, {"order_id": "ORD-1101", "order_date": "2026-02-01", "order_time": "19:47", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-258", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "51.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Cash on Delivery", "_row_num": 11, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1016", "order_date": "2026-01-22", "order_time": "20:33", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-203", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "22.0", "order_status": "Delivered", "rating": "3.0", "payment_method": "NULL", "_row_num": 12, "_issue": "Missing payment_method (NULL)", "_bad_cols": ["payment_method"]}, {"order_id": "ORD-1143", "order_date": "2026-03-07", "order_time": "22:03", "day_of_week": "Saturday", "platform": "Website", "customer_id": "CUST-248", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": "62.0", "order_status": "Delivered", "rating": "3.0", "payment_method": "Wallet", "_row_num": 13, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1067", "order_date": "2026-02-22", "order_time": "20:35", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-277", "dish": "Chiken 65", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "44.0", "order_status": "Delivered", "rating": "2.0", "payment_method": "Wallet", "_row_num": 14, "_issue": "Typo in dish ('Chiken 65')", "_bad_cols": ["dish"]}, {"order_id": "ORD-1031", "order_date": "2026-01-29", "order_time": "11:57", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-246", "dish": "Veg Fried Rice", "category": "Main Course", "quantity": 2, "unit_price": 190, "delivery_mins": "26.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Wallet", "_row_num": 15, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1025", "order_date": "2026-01-23", "order_time": "20:08", "day_of_week": "Friday", "platform": "Swiggy", "customer_id": "CUST-210", "dish": "Panner Tikka", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "49.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "UPI", "_row_num": 16, "_issue": "Typo in dish ('Panner Tikka')", "_bad_cols": ["dish"]}, {"order_id": "ORD-1129", "order_date": "2026-03-26", "order_time": "22:53", "day_of_week": "Thursday", "platform": "Swiggy", "customer_id": "CUST-280", "dish": "Paneer Tikka", "category": "Starters", "quantity": 2, "unit_price": 240, "delivery_mins": "26.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 17, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1013", "order_date": "2026-01-05", "order_time": "19:49", "day_of_week": "Monday", "platform": "Website", "customer_id": "CUST-263", "dish": "Dal Tadka", "category": "Main Course", "quantity": 2, "unit_price": 170, "delivery_mins": "NULL", "order_status": "Delivered", "rating": "5.0", "payment_method": "UPI", "_row_num": 18, "_issue": "Missing delivery_mins (NULL)", "_bad_cols": ["delivery_mins"]}, {"order_id": "ORD-1148", "order_date": "2026-03-31", "order_time": "21:43", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-210", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": "34.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 19, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1003", "order_date": "2026-01-06", "order_time": "16:17", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-212", "dish": "Chkn Biryani", "category": "Desserts", "quantity": 1, "unit_price": 90, "delivery_mins": "33.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Wallet", "_row_num": 20, "_issue": "Typo in dish ('Chkn Biryani')", "_bad_cols": ["dish"]}, {"order_id": "ORD-1099", "order_date": "2026-02-26", "order_time": "19:48", "day_of_week": "Thursday", "platform": "Swiggy", "customer_id": "CUST-230", "dish": "Paneer Tikka", "category": "Starters", "quantity": 2, "unit_price": 240, "delivery_mins": "22.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Cash on Delivery", "_row_num": 21, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1046", "order_date": "2026-01-03", "order_time": "20:44", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-243", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "NULL", "order_status": "Delivered", "rating": "2.0", "payment_method": "Wallet", "_row_num": 22, "_issue": "Missing delivery_mins (NULL)", "_bad_cols": ["delivery_mins"]}, {"order_id": "ORD-1017", "order_date": "2026-01-21", "order_time": "19:02", "day_of_week": "Wednesday", "platform": "Website", "customer_id": "CUST-263", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "37.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 23, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1043", "order_date": "2026-01-18", "order_time": "22:29", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-272", "dish": "Paneer Tikka", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": "62.0", "order_status": "Cancled", "rating": "2.0", "payment_method": "Cash on Delivery", "_row_num": 24, "_issue": "Typo in order_status ('Cancled')", "_bad_cols": ["order_status"]}, {"order_id": "ORD-1076", "order_date": "2026-02-10", "order_time": "21:05", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-216", "dish": "Chicken 65", "category": "Starters", "quantity": 1, "unit_price": 250, "delivery_mins": "31.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 25, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1139", "order_date": "2026-03-26", "order_time": "11:24", "day_of_week": "Thursday", "platform": "Website", "customer_id": "CUST-248", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "NULL", "order_status": "Delivered", "rating": "5.0", "payment_method": "Cash on Delivery", "_row_num": 26, "_issue": "Missing delivery_mins (NULL)", "_bad_cols": ["delivery_mins"]}, {"order_id": "ORD-1019", "order_date": "2026-01-24", "order_time": "22:15", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-224", "dish": "Paneer Tikka", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": "62.0", "order_status": "Delivered", "rating": "1.0", "payment_method": "Cash on Delivery", "_row_num": 27, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1012", "order_date": "2026-01-31", "order_time": "15:32", "day_of_week": "Saturday", "platform": "Swiggy", "customer_id": "CUST-281", "dish": "Chicken Briyani", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": "51.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Cash on Delivery", "_row_num": 28, "_issue": "Typo in dish ('Chicken Briyani')", "_bad_cols": ["dish"]}, {"order_id": "ORD-1010", "order_date": "2026-01-04", "order_time": "19:43", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-260", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "52.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Cash on Delivery", "_row_num": 29, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1028", "order_date": "2026-01-24", "order_time": "20:38", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-234", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 2, "unit_price": 360, "delivery_mins": "43.0", "order_status": "Delivered", "rating": "NULL", "payment_method": "Wallet", "_row_num": 30, "_issue": "Missing rating (NULL)", "_bad_cols": ["rating"]}, {"order_id": "ORD-1032", "order_date": "2026-01-08", "order_time": "13:56", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-253", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 3, "unit_price": 280, "delivery_mins": "25.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 31, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1005", "order_date": "2026-01-08", "order_time": "12:54", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-282", "dish": "chicken biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "33.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Cash on Delivery", "_row_num": 32, "_issue": "Casing/space in dish ('chicken biryani')", "_bad_cols": ["dish"]}, {"order_id": "ORD-1098", "order_date": "2026-02-04", "order_time": "18:05", "day_of_week": "Wednesday", "platform": "Swiggy", "customer_id": "CUST-203", "dish": "Veg Fried Rice", "category": "Main Course", "quantity": 2, "unit_price": 190, "delivery_mins": "29.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "UPI", "_row_num": 33, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1133", "order_date": "2026-03-04", "order_time": "12:18", "day_of_week": "Wednesday", "platform": "Zomato", "customer_id": "CUST-266", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "24.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Cash on Delivry", "_row_num": 34, "_issue": "Typo in payment_method ('Cash on Delivry')", "_bad_cols": ["payment_method"]}, {"order_id": "ORD-1057", "order_date": "2026-01-08", "order_time": "12:17", "day_of_week": "Thursday", "platform": "Website", "customer_id": "CUST-279", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "37.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Wallet", "_row_num": 35, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1087", "order_date": "2026-02-10", "order_time": "20:30", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-238", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": "NULL", "order_status": "Cancelled", "rating": "NULL", "payment_method": "Cash on Delivery", "_row_num": 36, "_issue": "Missing delivery_mins (NULL); Missing rating (NULL)", "_bad_cols": ["delivery_mins", "rating"]}, {"order_id": "ORD-1132", "order_date": "2026-03-10", "order_time": "17:10", "day_of_week": "Tuesday", "platform": "Swiggy", "customer_id": "CUST-233", "dish": "Chicken 65", "category": "Starters", "quantity": 1, "unit_price": 250, "delivery_mins": "33.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "UPI", "_row_num": 37, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1026", "order_date": "2026-01-19", "order_time": "12:34", "day_of_week": "Monday", "platform": "Zomato", "customer_id": "CUST-209", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 3, "unit_price": 280, "delivery_mins": "112.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 38, "_issue": "Outlier in delivery_mins (112.0)", "_bad_cols": ["delivery_mins"]}, {"order_id": "ORD-1105", "order_date": "2026-02-21", "order_time": "14:27", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-259", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "48.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Wallet", "_row_num": 39, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1080", "order_date": "2026-02-24", "order_time": "23:24", "day_of_week": "Tuesday", "platform": "Zomatto", "customer_id": "CUST-220", "dish": "Veg Fried Rice", "category": "Main Course", "quantity": 2, "unit_price": 190, "delivery_mins": "26.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Wallet", "_row_num": 40, "_issue": "Typo in platform ('Zomatto')", "_bad_cols": ["platform"]}, {"order_id": "ORD-1137", "order_date": "2026-03-04", "order_time": "20:50", "day_of_week": "Wednesday", "platform": "Swiggy", "customer_id": "CUST-264", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 2, "unit_price": 280, "delivery_mins": "29.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "UPI", "_row_num": 41, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1142", "order_date": "2026-03-07", "order_time": "16:59", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-261", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 2, "unit_price": 360, "delivery_mins": "36.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Cash on Delivery", "_row_num": 42, "_issue": "Exact Duplicate Row", "_bad_cols": ["order_id"]}, {"order_id": "ORD-1079", "order_date": "2026-02-12", "order_time": "22:24", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-231", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": "35.0", "order_status": "Delivered", "rating": "3.0", "payment_method": "Wallet", "_row_num": 43, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1056", "order_date": "2026-01-14", "order_time": "21:41", "day_of_week": "Wednesday", "platform": "Zomato", "customer_id": "CUST-262", "dish": "Chkn Biryani", "category": "Starters", "quantity": 1, "unit_price": 250, "delivery_mins": "30.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Wallet", "_row_num": 44, "_issue": "Duplicate order_id; Typo in dish ('Chkn Biryani')", "_bad_cols": ["order_id", "dish"]}, {"order_id": "ORD-1061", "order_date": "2026-01-09", "order_time": "20:46", "day_of_week": "Friday", "platform": "Zomato", "customer_id": "CUST-224", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "41.0", "order_status": "Delivered", "rating": "4.0", "payment_method": "Card", "_row_num": 45, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1052", "order_date": "2026-01-01", "order_time": "20:30", "day_of_week": "Thursday", "platform": "Swiggy", "customer_id": "CUST-233", "dish": "Paneer Tikka", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": "25.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Cash on Delivery", "_row_num": 46, "_issue": "Exact Duplicate Row", "_bad_cols": ["order_id"]}, {"order_id": "ORD-1116", "order_date": "2026-03-19", "order_time": "20:40", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-242", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "36.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Card", "_row_num": 47, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1143", "order_date": "2026-03-07", "order_time": "22:03", "day_of_week": "Saturday", "platform": "Website", "customer_id": "CUST-248", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": "62.0", "order_status": "Delivered", "rating": "NULL", "payment_method": "Wallet", "_row_num": 48, "_issue": "Duplicate order_id; Missing rating (NULL)", "_bad_cols": ["order_id", "rating"]}, {"order_id": "ORD-1124", "order_date": "2026-03-23", "order_time": "20:33", "day_of_week": "Monday", "platform": "Swiggy", "customer_id": "CUST-250", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 3, "unit_price": 360, "delivery_mins": "23.0", "order_status": "Delivered", "rating": "5.0", "payment_method": "Wallet", "_row_num": 49, "_issue": "Clean", "_bad_cols": []}, {"order_id": "ORD-1070", "order_date": "2026-02-23", "order_time": "20:34", "day_of_week": "Monday", "platform": "Zomato", "customer_id": "CUST-256", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": "22.0", "order_status": "Delivered", "rating": "3.0", "payment_method": "Cash on Delivery", "_row_num": 50, "_issue": "Clean", "_bad_cols": []}], "clean": [{"order_id": "ORD-1052", "order_date": "2026-01-01", "order_time": "20:30", "day_of_week": "Thursday", "platform": "Swiggy", "customer_id": "CUST-233", "dish": "Paneer Tikka", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": 25.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Cash on Delivery", "total_amount": 240, "_row_num": 1}, {"order_id": "ORD-1046", "order_date": "2026-01-03", "order_time": "20:44", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-243", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 33.0, "order_status": "Delivered", "rating": 2.0, "payment_method": "Wallet", "total_amount": 280, "_row_num": 2}, {"order_id": "ORD-1010", "order_date": "2026-01-04", "order_time": "19:43", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-260", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 52.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Cash on Delivery", "total_amount": 280, "_row_num": 3}, {"order_id": "ORD-1013", "order_date": "2026-01-05", "order_time": "19:49", "day_of_week": "Monday", "platform": "Website", "customer_id": "CUST-263", "dish": "Dal Tadka", "category": "Main Course", "quantity": 2, "unit_price": 170, "delivery_mins": 33.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "UPI", "total_amount": 340, "_row_num": 4}, {"order_id": "ORD-1003", "order_date": "2026-01-06", "order_time": "16:17", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-212", "dish": "Chicken Biryani", "category": "Desserts", "quantity": 1, "unit_price": 90, "delivery_mins": 33.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Wallet", "total_amount": 90, "_row_num": 5}, {"order_id": "ORD-1057", "order_date": "2026-01-08", "order_time": "12:17", "day_of_week": "Thursday", "platform": "Website", "customer_id": "CUST-279", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 37.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Wallet", "total_amount": 280, "_row_num": 6}, {"order_id": "ORD-1005", "order_date": "2026-01-08", "order_time": "12:54", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-282", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 33.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Cash on Delivery", "total_amount": 280, "_row_num": 7}, {"order_id": "ORD-1032", "order_date": "2026-01-08", "order_time": "13:56", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-253", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 3, "unit_price": 280, "delivery_mins": 25.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 840, "_row_num": 8}, {"order_id": "ORD-1061", "order_date": "2026-01-09", "order_time": "20:46", "day_of_week": "Friday", "platform": "Zomato", "customer_id": "CUST-224", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 41.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 280, "_row_num": 9}, {"order_id": "ORD-1030", "order_date": "2026-01-14", "order_time": "19:56", "day_of_week": "Wednesday", "platform": "Swiggy", "customer_id": "CUST-248", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 23.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 280, "_row_num": 10}, {"order_id": "ORD-1056", "order_date": "2026-01-14", "order_time": "21:41", "day_of_week": "Wednesday", "platform": "Zomato", "customer_id": "CUST-262", "dish": "Chicken Biryani", "category": "Starters", "quantity": 1, "unit_price": 250, "delivery_mins": 30.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Wallet", "total_amount": 250, "_row_num": 11}, {"order_id": "ORD-1043", "order_date": "2026-01-18", "order_time": "22:29", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-272", "dish": "Paneer Tikka", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": 62.0, "order_status": "Cancelled", "rating": 2.0, "payment_method": "Cash on Delivery", "total_amount": 240, "_row_num": 12}, {"order_id": "ORD-1026", "order_date": "2026-01-19", "order_time": "12:34", "day_of_week": "Monday", "platform": "Zomato", "customer_id": "CUST-209", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 3, "unit_price": 280, "delivery_mins": 65.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 840, "_row_num": 13}, {"order_id": "ORD-1017", "order_date": "2026-01-21", "order_time": "19:02", "day_of_week": "Wednesday", "platform": "Website", "customer_id": "CUST-263", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 37.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 280, "_row_num": 14}, {"order_id": "ORD-1016", "order_date": "2026-01-22", "order_time": "20:33", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-203", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 22.0, "order_status": "Delivered", "rating": 3.0, "payment_method": "Cash on Delivery", "total_amount": 280, "_row_num": 15}, {"order_id": "ORD-1025", "order_date": "2026-01-23", "order_time": "20:08", "day_of_week": "Friday", "platform": "Swiggy", "customer_id": "CUST-210", "dish": "Paneer Tikka", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 49.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "UPI", "total_amount": 280, "_row_num": 16}, {"order_id": "ORD-1028", "order_date": "2026-01-24", "order_time": "20:38", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-234", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 2, "unit_price": 360, "delivery_mins": 43.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Wallet", "total_amount": 720, "_row_num": 17}, {"order_id": "ORD-1019", "order_date": "2026-01-24", "order_time": "22:15", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-224", "dish": "Paneer Tikka", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": 62.0, "order_status": "Delivered", "rating": 1.0, "payment_method": "Cash on Delivery", "total_amount": 240, "_row_num": 18}, {"order_id": "ORD-1031", "order_date": "2026-01-29", "order_time": "11:57", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-246", "dish": "Veg Fried Rice", "category": "Main Course", "quantity": 2, "unit_price": 190, "delivery_mins": 26.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Wallet", "total_amount": 380, "_row_num": 19}, {"order_id": "ORD-1020", "order_date": "2026-01-30", "order_time": "22:54", "day_of_week": "Friday", "platform": "Swiggy", "customer_id": "CUST-202", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 4, "unit_price": 280, "delivery_mins": 55.0, "order_status": "Delivered", "rating": 1.0, "payment_method": "UPI", "total_amount": 1120, "_row_num": 20}, {"order_id": "ORD-1012", "order_date": "2026-01-31", "order_time": "15:32", "day_of_week": "Saturday", "platform": "Swiggy", "customer_id": "CUST-281", "dish": "Chicken Biryani", "category": "Starters", "quantity": 1, "unit_price": 240, "delivery_mins": 51.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Cash on Delivery", "total_amount": 240, "_row_num": 21}, {"order_id": "ORD-1101", "order_date": "2026-02-01", "order_time": "19:47", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-258", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 51.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Cash on Delivery", "total_amount": 280, "_row_num": 22}, {"order_id": "ORD-1085", "order_date": "2026-02-03", "order_time": "20:43", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-260", "dish": "Dal Tadka", "category": "Main Course", "quantity": 1, "unit_price": 170, "delivery_mins": 22.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Cash on Delivery", "total_amount": 170, "_row_num": 23}, {"order_id": "ORD-1098", "order_date": "2026-02-04", "order_time": "18:05", "day_of_week": "Wednesday", "platform": "Swiggy", "customer_id": "CUST-203", "dish": "Veg Fried Rice", "category": "Main Course", "quantity": 2, "unit_price": 190, "delivery_mins": 29.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "UPI", "total_amount": 380, "_row_num": 24}, {"order_id": "ORD-1095", "order_date": "2026-02-04", "order_time": "23:19", "day_of_week": "Wednesday", "platform": "Website", "customer_id": "CUST-269", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 33.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "UPI", "total_amount": 280, "_row_num": 25}, {"order_id": "ORD-1087", "order_date": "2026-02-10", "order_time": "20:30", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-238", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": 0.0, "order_status": "Cancelled", "rating": 1.0, "payment_method": "Cash on Delivery", "total_amount": 360, "_row_num": 26}, {"order_id": "ORD-1076", "order_date": "2026-02-10", "order_time": "21:05", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-216", "dish": "Chicken 65", "category": "Starters", "quantity": 1, "unit_price": 250, "delivery_mins": 31.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 250, "_row_num": 27}, {"order_id": "ORD-1106", "order_date": "2026-02-11", "order_time": "21:23", "day_of_week": "Wednesday", "platform": "Website", "customer_id": "CUST-212", "dish": "Gulab Jamun", "category": "Main Course", "quantity": 1, "unit_price": 190, "delivery_mins": 25.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "UPI", "total_amount": 190, "_row_num": 28}, {"order_id": "ORD-1079", "order_date": "2026-02-12", "order_time": "22:24", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-231", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": 35.0, "order_status": "Delivered", "rating": 3.0, "payment_method": "Wallet", "total_amount": 360, "_row_num": 29}, {"order_id": "ORD-1102", "order_date": "2026-02-15", "order_time": "23:02", "day_of_week": "Sunday", "platform": "Swiggy", "customer_id": "CUST-239", "dish": "Dal Tadka", "category": "Main Course", "quantity": 2, "unit_price": 170, "delivery_mins": 68.0, "order_status": "Delivered", "rating": 3.0, "payment_method": "Wallet", "total_amount": 340, "_row_num": 30}, {"order_id": "ORD-1109", "order_date": "2026-02-18", "order_time": "22:36", "day_of_week": "Wednesday", "platform": "Zomato", "customer_id": "CUST-280", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 2, "unit_price": 360, "delivery_mins": 30.0, "order_status": "Delivered", "rating": 3.0, "payment_method": "UPI", "total_amount": 720, "_row_num": 31}, {"order_id": "ORD-1105", "order_date": "2026-02-21", "order_time": "14:27", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-259", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 48.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Wallet", "total_amount": 280, "_row_num": 32}, {"order_id": "ORD-1067", "order_date": "2026-02-22", "order_time": "20:35", "day_of_week": "Sunday", "platform": "Zomato", "customer_id": "CUST-277", "dish": "Chicken 65", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 44.0, "order_status": "Delivered", "rating": 2.0, "payment_method": "Wallet", "total_amount": 280, "_row_num": 33}, {"order_id": "ORD-1070", "order_date": "2026-02-23", "order_time": "20:34", "day_of_week": "Monday", "platform": "Zomato", "customer_id": "CUST-256", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 22.0, "order_status": "Delivered", "rating": 3.0, "payment_method": "Cash on Delivery", "total_amount": 280, "_row_num": 34}, {"order_id": "ORD-1080", "order_date": "2026-02-24", "order_time": "23:24", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-220", "dish": "Veg Fried Rice", "category": "Main Course", "quantity": 2, "unit_price": 190, "delivery_mins": 26.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Wallet", "total_amount": 380, "_row_num": 35}, {"order_id": "ORD-1099", "order_date": "2026-02-26", "order_time": "19:48", "day_of_week": "Thursday", "platform": "Swiggy", "customer_id": "CUST-230", "dish": "Paneer Tikka", "category": "Starters", "quantity": 2, "unit_price": 240, "delivery_mins": 22.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Cash on Delivery", "total_amount": 480, "_row_num": 36}, {"order_id": "ORD-1133", "order_date": "2026-03-04", "order_time": "12:18", "day_of_week": "Wednesday", "platform": "Zomato", "customer_id": "CUST-266", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 24.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Cash on Delivery", "total_amount": 280, "_row_num": 37}, {"order_id": "ORD-1137", "order_date": "2026-03-04", "order_time": "20:50", "day_of_week": "Wednesday", "platform": "Swiggy", "customer_id": "CUST-264", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 2, "unit_price": 280, "delivery_mins": 29.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "UPI", "total_amount": 560, "_row_num": 38}, {"order_id": "ORD-1142", "order_date": "2026-03-07", "order_time": "16:59", "day_of_week": "Saturday", "platform": "Zomato", "customer_id": "CUST-261", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 2, "unit_price": 360, "delivery_mins": 36.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Cash on Delivery", "total_amount": 720, "_row_num": 39}, {"order_id": "ORD-1143", "order_date": "2026-03-07", "order_time": "22:03", "day_of_week": "Saturday", "platform": "Website", "customer_id": "CUST-248", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": 62.0, "order_status": "Delivered", "rating": 3.0, "payment_method": "Wallet", "total_amount": 360, "_row_num": 40}, {"order_id": "ORD-1132", "order_date": "2026-03-10", "order_time": "17:10", "day_of_week": "Tuesday", "platform": "Swiggy", "customer_id": "CUST-233", "dish": "Chicken 65", "category": "Starters", "quantity": 1, "unit_price": 250, "delivery_mins": 33.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "UPI", "total_amount": 250, "_row_num": 41}, {"order_id": "ORD-1116", "order_date": "2026-03-19", "order_time": "20:40", "day_of_week": "Thursday", "platform": "Zomato", "customer_id": "CUST-242", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 36.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Card", "total_amount": 280, "_row_num": 42}, {"order_id": "ORD-1124", "order_date": "2026-03-23", "order_time": "20:33", "day_of_week": "Monday", "platform": "Swiggy", "customer_id": "CUST-250", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 3, "unit_price": 360, "delivery_mins": 23.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Wallet", "total_amount": 1080, "_row_num": 43}, {"order_id": "ORD-1139", "order_date": "2026-03-26", "order_time": "11:24", "day_of_week": "Thursday", "platform": "Website", "customer_id": "CUST-248", "dish": "Chicken Biryani", "category": "Main Course", "quantity": 1, "unit_price": 280, "delivery_mins": 33.0, "order_status": "Delivered", "rating": 5.0, "payment_method": "Cash on Delivery", "total_amount": 280, "_row_num": 44}, {"order_id": "ORD-1129", "order_date": "2026-03-26", "order_time": "22:53", "day_of_week": "Thursday", "platform": "Swiggy", "customer_id": "CUST-280", "dish": "Paneer Tikka", "category": "Starters", "quantity": 2, "unit_price": 240, "delivery_mins": 26.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 480, "_row_num": 45}, {"order_id": "ORD-1148", "order_date": "2026-03-31", "order_time": "21:43", "day_of_week": "Tuesday", "platform": "Zomato", "customer_id": "CUST-210", "dish": "Mutton Biryani", "category": "Main Course", "quantity": 1, "unit_price": 360, "delivery_mins": 34.0, "order_status": "Delivered", "rating": 4.0, "payment_method": "Card", "total_amount": 360, "_row_num": 46}], "insight": "Weekend orders after 9:00 PM show 58+ min delivery delays and stock-outs, dropping ratings to 1\u20132 stars. Adding 2 weekend riders + 30% extra prep resolves the 20% profit drop."}, "ecommerce": {"title": "2. E-Commerce & Retail (22 Raw Orders \u2192 20 Clean Orders)", "cols_raw": ["order_id", "order_date", "customer_id", "product_name", "category", "quantity", "unit_price", "discount_pct", "order_status", "rating", "payment_mode"], "cols_clean": ["order_id", "order_date", "customer_id", "product_name", "category", "quantity", "unit_price", "discount_pct", "order_status", "rating", "payment_mode", "net_revenue"], "raw": [{"order_id": "EC-5001", "order_date": "2026-02-01", "customer_id": "CUST-810", "product_name": "Wireless Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 10, "order_status": "Completed", "rating": 4.5, "payment_mode": "UPI", "_row_num": 1, "_issue": "Clean", "_bad_cols": []}, {"order_id": "EC-5002", "order_date": "2026-02-01", "customer_id": "CUST-814", "product_name": "Wireles Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 10, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "_row_num": 2, "_issue": "Typo in product_name ('Wireles Earbuds')", "_bad_cols": ["product_name"]}, {"order_id": "EC-5003", "order_date": "2026-02-02", "customer_id": "CUST-822", "product_name": "Running Shoes", "category": "Footwear", "quantity": 2, "unit_price": 2499, "discount_pct": 15, "order_status": "Completed", "rating": 5.0, "payment_mode": "UPI", "_row_num": 3, "_issue": "Clean", "_bad_cols": []}, {"order_id": "EC-5004", "order_date": "2026-02-02", "customer_id": "CUST-830", "product_name": "Cotton T-Shirt", "category": "Apparel", "quantity": 3, "unit_price": 599, "discount_pct": "NULL", "order_status": "Completed", "rating": 4.0, "payment_mode": "Wallet", "_row_num": 4, "_issue": "Missing discount_pct (NULL)", "_bad_cols": ["discount_pct"]}, {"order_id": "EC-5005", "order_date": "2026-02-03", "customer_id": "CUST-819", "product_name": "Smart Watch", "category": "Electronics", "quantity": 1, "unit_price": 3499, "discount_pct": 5, "order_status": "Cart Abandoned", "rating": "NULL", "payment_mode": "UPI", "_row_num": 5, "_issue": "Missing rating (NULL)", "_bad_cols": ["rating"]}, {"order_id": "EC-5006", "order_date": "2026-02-03", "customer_id": "CUST-841", "product_name": "  Running Shoes ", "category": "Footwear", "quantity": 1, "unit_price": 2499, "discount_pct": 15, "order_status": "Completed", "rating": 4.5, "payment_mode": "Card", "_row_num": 6, "_issue": "Casing/space in product_name ('  Running Shoes ')", "_bad_cols": ["product_name"]}, {"order_id": "EC-5007", "order_date": "2026-02-04", "customer_id": "CUST-852", "product_name": "Laptop Backpack", "category": "Accessories", "quantity": 1, "unit_price": 1299, "discount_pct": 0, "order_status": "Completed", "rating": 4.0, "payment_mode": "COD", "_row_num": 7, "_issue": "Clean", "_bad_cols": []}, {"order_id": "EC-5008", "order_date": "2026-02-04", "customer_id": "CUST-860", "product_name": "Smart Watch", "category": "Electroncs", "quantity": 1, "unit_price": 3499, "discount_pct": 10, "order_status": "Completed", "rating": 5.0, "payment_mode": "Card", "_row_num": 8, "_issue": "Typo in category ('Electroncs')", "_bad_cols": ["category"]}, {"order_id": "EC-5003", "order_date": "2026-02-02", "customer_id": "CUST-822", "product_name": "Running Shoes", "category": "Footwear", "quantity": 2, "unit_price": 2499, "discount_pct": 15, "order_status": "Completed", "rating": 5.0, "payment_mode": "UPI", "_row_num": 9, "_issue": "Exact Duplicate Row", "_bad_cols": ["order_id"]}, {"order_id": "EC-5009", "order_date": "2026-02-05", "customer_id": "CUST-871", "product_name": "Bluetooth Speaker", "category": "Electronics", "quantity": 2, "unit_price": 1799, "discount_pct": 20, "order_status": "Returned", "rating": 2.0, "payment_mode": "UPI", "_row_num": 10, "_issue": "Clean", "_bad_cols": []}, {"order_id": "EC-5010", "order_date": "2026-02-05", "customer_id": "CUST-884", "product_name": "Running Shoes", "category": "Footwear", "quantity": -2, "unit_price": 2499, "discount_pct": 10, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "_row_num": 11, "_issue": "Outlier in quantity (-2)", "_bad_cols": ["quantity"]}, {"order_id": "EC-5011", "order_date": "2026-02-06", "customer_id": "CUST-890", "product_name": "Cotton T-Shirt", "category": "Apparel", "quantity": 2, "unit_price": 599, "discount_pct": 5, "order_status": "Complted", "rating": 4.5, "payment_mode": "UPI", "_row_num": 12, "_issue": "Typo in order_status ('Complted')", "_bad_cols": ["order_status"]}, {"order_id": "EC-5012", "order_date": "2026-02-06", "customer_id": "CUST-812", "product_name": "Wireless Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 10, "order_status": "Completed", "rating": 5.0, "payment_mode": "NULL", "_row_num": 13, "_issue": "Missing payment_mode (NULL)", "_bad_cols": ["payment_mode"]}, {"order_id": "EC-5013", "order_date": "2026-02-07", "customer_id": "CUST-833", "product_name": "SMART WATCH", "category": "Electronics", "quantity": 1, "unit_price": 3499, "discount_pct": 15, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "_row_num": 14, "_issue": "Casing/space in product_name ('SMART WATCH')", "_bad_cols": ["product_name"]}, {"order_id": "EC-5014", "order_date": "2026-02-07", "customer_id": "CUST-845", "product_name": "Denim Jeans", "category": "Apparel", "quantity": 1, "unit_price": 1899, "discount_pct": 10, "order_status": "Cart Abandoned", "rating": "NULL", "payment_mode": "Wallet", "_row_num": 15, "_issue": "Missing rating (NULL)", "_bad_cols": ["rating"]}, {"order_id": "EC-5015", "order_date": "2026-02-08", "customer_id": "CUST-859", "product_name": "Laptop Backpak", "category": "Accessories", "quantity": 1, "unit_price": 1299, "discount_pct": 0, "order_status": "Completed", "rating": 4.5, "payment_mode": "UPI", "_row_num": 16, "_issue": "Typo in product_name ('Laptop Backpak')", "_bad_cols": ["product_name"]}, {"order_id": "EC-5016", "order_date": "2026-02-08", "customer_id": "CUST-866", "product_name": "Coffee Mug Set", "category": "Home & Kitchen", "quantity": 2, "unit_price": 499, "discount_pct": 5, "order_status": "Completed", "rating": 5.0, "payment_mode": "UPI", "_row_num": 17, "_issue": "Clean", "_bad_cols": []}, {"order_id": "EC-5017", "order_date": "2026-02-09", "customer_id": "CUST-878", "product_name": "Wireless Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 95, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "_row_num": 18, "_issue": "Outlier in discount_pct (95)", "_bad_cols": ["discount_pct"]}, {"order_id": "EC-5007", "order_date": "2026-02-04", "customer_id": "CUST-852", "product_name": "Laptop Backpack", "category": "Accessories", "quantity": 1, "unit_price": 1299, "discount_pct": 0, "order_status": "Completed", "rating": "NULL", "payment_mode": "COD", "_row_num": 19, "_issue": "Duplicate order_id; Missing rating (NULL)", "_bad_cols": ["order_id", "rating"]}, {"order_id": "EC-5018", "order_date": "2026-02-09", "customer_id": "CUST-881", "product_name": "Yoga Mat", "category": "Fitness", "quantity": 1, "unit_price": 899, "discount_pct": 10, "order_status": "Completed", "rating": 4.5, "payment_mode": "Wallet", "_row_num": 20, "_issue": "Clean", "_bad_cols": []}, {"order_id": "EC-5019", "order_date": "2026-02-10", "customer_id": "CUST-895", "product_name": "Running Shoes", "category": "Footwear", "quantity": 1, "unit_price": 2499, "discount_pct": 15, "order_status": "Cart Abandoned", "rating": "NULL", "payment_mode": "Card", "_row_num": 21, "_issue": "Missing rating (NULL)", "_bad_cols": ["rating"]}, {"order_id": "EC-5020", "order_date": "2026-02-10", "customer_id": "CUST-899", "product_name": "Bluetooth Speaker", "category": "Electronics", "quantity": 1, "unit_price": 1799, "discount_pct": 10, "order_status": "Completed", "rating": 4.5, "payment_mode": "UPI", "_row_num": 22, "_issue": "Clean", "_bad_cols": []}], "clean": [{"order_id": "EC-5001", "order_date": "2026-02-01", "customer_id": "CUST-810", "product_name": "Wireless Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 10, "order_status": "Completed", "rating": 4.5, "payment_mode": "UPI", "net_revenue": 1799, "_row_num": 1}, {"order_id": "EC-5002", "order_date": "2026-02-01", "customer_id": "CUST-814", "product_name": "Wireless Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 10, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "net_revenue": 1799, "_row_num": 2}, {"order_id": "EC-5003", "order_date": "2026-02-02", "customer_id": "CUST-822", "product_name": "Running Shoes", "category": "Footwear", "quantity": 2, "unit_price": 2499, "discount_pct": 15, "order_status": "Completed", "rating": 5.0, "payment_mode": "UPI", "net_revenue": 4248, "_row_num": 3}, {"order_id": "EC-5004", "order_date": "2026-02-02", "customer_id": "CUST-830", "product_name": "Cotton T-Shirt", "category": "Apparel", "quantity": 3, "unit_price": 599, "discount_pct": 10, "order_status": "Completed", "rating": 4.0, "payment_mode": "Wallet", "net_revenue": 1617, "_row_num": 4}, {"order_id": "EC-5005", "order_date": "2026-02-03", "customer_id": "CUST-819", "product_name": "Smart Watch", "category": "Electronics", "quantity": 1, "unit_price": 3499, "discount_pct": 5, "order_status": "Cart Abandoned", "rating": 0.0, "payment_mode": "UPI", "net_revenue": 3324, "_row_num": 5}, {"order_id": "EC-5006", "order_date": "2026-02-03", "customer_id": "CUST-841", "product_name": "Running Shoes", "category": "Footwear", "quantity": 1, "unit_price": 2499, "discount_pct": 15, "order_status": "Completed", "rating": 4.5, "payment_mode": "Card", "net_revenue": 2124, "_row_num": 6}, {"order_id": "EC-5007", "order_date": "2026-02-04", "customer_id": "CUST-852", "product_name": "Laptop Backpack", "category": "Accessories", "quantity": 1, "unit_price": 1299, "discount_pct": 0, "order_status": "Completed", "rating": 4.0, "payment_mode": "COD", "net_revenue": 1299, "_row_num": 7}, {"order_id": "EC-5008", "order_date": "2026-02-04", "customer_id": "CUST-860", "product_name": "Smart Watch", "category": "Electronics", "quantity": 1, "unit_price": 3499, "discount_pct": 10, "order_status": "Completed", "rating": 5.0, "payment_mode": "Card", "net_revenue": 3149, "_row_num": 8}, {"order_id": "EC-5009", "order_date": "2026-02-05", "customer_id": "CUST-871", "product_name": "Bluetooth Speaker", "category": "Electronics", "quantity": 2, "unit_price": 1799, "discount_pct": 20, "order_status": "Returned", "rating": 2.0, "payment_mode": "UPI", "net_revenue": 2878, "_row_num": 9}, {"order_id": "EC-5010", "order_date": "2026-02-05", "customer_id": "CUST-884", "product_name": "Running Shoes", "category": "Footwear", "quantity": 2, "unit_price": 2499, "discount_pct": 10, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "net_revenue": 4498, "_row_num": 10}, {"order_id": "EC-5011", "order_date": "2026-02-06", "customer_id": "CUST-890", "product_name": "Cotton T-Shirt", "category": "Apparel", "quantity": 2, "unit_price": 599, "discount_pct": 5, "order_status": "Completed", "rating": 4.5, "payment_mode": "UPI", "net_revenue": 1138, "_row_num": 11}, {"order_id": "EC-5012", "order_date": "2026-02-06", "customer_id": "CUST-812", "product_name": "Wireless Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 10, "order_status": "Completed", "rating": 5.0, "payment_mode": "UPI", "net_revenue": 1799, "_row_num": 12}, {"order_id": "EC-5013", "order_date": "2026-02-07", "customer_id": "CUST-833", "product_name": "Smart Watch", "category": "Electronics", "quantity": 1, "unit_price": 3499, "discount_pct": 15, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "net_revenue": 2974, "_row_num": 13}, {"order_id": "EC-5014", "order_date": "2026-02-07", "customer_id": "CUST-845", "product_name": "Denim Jeans", "category": "Apparel", "quantity": 1, "unit_price": 1899, "discount_pct": 10, "order_status": "Cart Abandoned", "rating": 0.0, "payment_mode": "Wallet", "net_revenue": 1709, "_row_num": 14}, {"order_id": "EC-5015", "order_date": "2026-02-08", "customer_id": "CUST-859", "product_name": "Laptop Backpack", "category": "Accessories", "quantity": 1, "unit_price": 1299, "discount_pct": 0, "order_status": "Completed", "rating": 4.5, "payment_mode": "UPI", "net_revenue": 1299, "_row_num": 15}, {"order_id": "EC-5016", "order_date": "2026-02-08", "customer_id": "CUST-866", "product_name": "Coffee Mug Set", "category": "Home & Kitchen", "quantity": 2, "unit_price": 499, "discount_pct": 5, "order_status": "Completed", "rating": 5.0, "payment_mode": "UPI", "net_revenue": 948, "_row_num": 16}, {"order_id": "EC-5017", "order_date": "2026-02-09", "customer_id": "CUST-878", "product_name": "Wireless Earbuds", "category": "Electronics", "quantity": 1, "unit_price": 1999, "discount_pct": 15, "order_status": "Completed", "rating": 4.0, "payment_mode": "Card", "net_revenue": 1699, "_row_num": 17}, {"order_id": "EC-5018", "order_date": "2026-02-09", "customer_id": "CUST-881", "product_name": "Yoga Mat", "category": "Fitness", "quantity": 1, "unit_price": 899, "discount_pct": 10, "order_status": "Completed", "rating": 4.5, "payment_mode": "Wallet", "net_revenue": 809, "_row_num": 18}, {"order_id": "EC-5019", "order_date": "2026-02-10", "customer_id": "CUST-895", "product_name": "Running Shoes", "category": "Footwear", "quantity": 1, "unit_price": 2499, "discount_pct": 15, "order_status": "Cart Abandoned", "rating": 0.0, "payment_mode": "Card", "net_revenue": 2124, "_row_num": 19}, {"order_id": "EC-5020", "order_date": "2026-02-10", "customer_id": "CUST-899", "product_name": "Bluetooth Speaker", "category": "Electronics", "quantity": 1, "unit_price": 1799, "discount_pct": 10, "order_status": "Completed", "rating": 4.5, "payment_mode": "UPI", "net_revenue": 1619, "_row_num": 20}], "insight": "Cart abandonment is concentrated in higher-ticket Electronics & Apparel items when discount codes fail. Automated checkout reminders + targeted 10% coupons recover abandoned carts."}, "banking": {"title": "3. Banking & Finance \u2014 Fraud Detection (20 Raw Txns \u2192 18 Clean Txns)", "cols_raw": ["txn_id", "txn_date", "txn_time", "account_id", "txn_type", "amount_inr", "location", "status", "risk_score"], "cols_clean": ["txn_id", "txn_date", "txn_time", "account_id", "txn_type", "amount_inr", "location", "status", "risk_score", "risk_tier"], "raw": [{"txn_id": "TXN-9001", "txn_date": "2026-02-10", "txn_time": "14:20", "account_id": "ACC-4401", "txn_type": "UPI Transfer", "amount_inr": 4500, "location": "Hyderabad", "status": "Approved", "risk_score": 12, "_row_num": 1, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9002", "txn_date": "2026-02-10", "txn_time": "03:14", "account_id": "ACC-4408", "txn_type": "Card Swipe", "amount_inr": 185000, "location": "Unknown Intl", "status": "Flagged Fraud", "risk_score": 94, "_row_num": 2, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9003", "txn_date": "2026-02-10", "txn_time": "16:05", "account_id": "ACC-4412", "txn_type": "ATM Withdrawl", "amount_inr": 10000, "location": "Kakinada", "status": "Approved", "risk_score": 18, "_row_num": 3, "_issue": "Typo in txn_type ('ATM Withdrawl')", "_bad_cols": ["txn_type"]}, {"txn_id": "TXN-9004", "txn_date": "2026-02-11", "txn_time": "11:42", "account_id": "ACC-4419", "txn_type": "NEFT", "amount_inr": 52000, "location": "Bengaluru", "status": "Approved", "risk_score": 22, "_row_num": 4, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9005", "txn_date": "2026-02-11", "txn_time": "02:48", "account_id": "ACC-4408", "txn_type": "Online Wire", "amount_inr": 240000, "location": "NULL", "status": "Flagged Fraud", "risk_score": 97, "_row_num": 5, "_issue": "Missing location (NULL)", "_bad_cols": ["location"]}, {"txn_id": "TXN-9002", "txn_date": "2026-02-10", "txn_time": "03:14", "account_id": "ACC-4408", "txn_type": "Card Swipe", "amount_inr": 185000, "location": "Unknown Intl", "status": "Flagged Fraud", "risk_score": 94, "_row_num": 6, "_issue": "Exact Duplicate Row", "_bad_cols": ["txn_id"]}, {"txn_id": "TXN-9006", "txn_date": "2026-02-11", "txn_time": "18:30", "account_id": "ACC-4425", "txn_type": "upi transfer", "amount_inr": 1250, "location": "Chennai", "status": "Approved", "risk_score": 8, "_row_num": 7, "_issue": "Casing/space in txn_type ('upi transfer')", "_bad_cols": ["txn_type"]}, {"txn_id": "TXN-9007", "txn_date": "2026-02-12", "txn_time": "09:15", "account_id": "ACC-4431", "txn_type": "Card Swipe", "amount_inr": -3200, "location": "Mumbai", "status": "Declined", "risk_score": 45, "_row_num": 8, "_issue": "Outlier in amount_inr (-3200)", "_bad_cols": ["amount_inr"]}, {"txn_id": "TXN-9008", "txn_date": "2026-02-12", "txn_time": "13:50", "account_id": "ACC-4437", "txn_type": "UPI Transfer", "amount_inr": 8900, "location": "Hyderabad", "status": "Aproved", "risk_score": 15, "_row_num": 9, "_issue": "Typo in status ('Aproved')", "_bad_cols": ["status"]}, {"txn_id": "TXN-9009", "txn_date": "2026-02-12", "txn_time": "21:10", "account_id": "ACC-4442", "txn_type": "Credit EMI", "amount_inr": 14500, "location": "Visakhapatnam", "status": "Approved", "risk_score": "NULL", "_row_num": 10, "_issue": "Missing risk_score (NULL)", "_bad_cols": ["risk_score"]}, {"txn_id": "TXN-9010", "txn_date": "2026-02-13", "txn_time": "03:39", "account_id": "ACC-4450", "txn_type": "Card Swipe", "amount_inr": 162000, "location": "Foreign POS", "status": "Flagged Fraud", "risk_score": 91, "_row_num": 11, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9011", "txn_date": "2026-02-13", "txn_time": "15:22", "account_id": "ACC-4455", "txn_type": "  NEFT ", "amount_inr": 35000, "location": "Pune", "status": "Approved", "risk_score": 19, "_row_num": 12, "_issue": "Casing/space in txn_type ('  NEFT ')", "_bad_cols": ["txn_type"]}, {"txn_id": "TXN-9012", "txn_date": "2026-02-14", "txn_time": "10:05", "account_id": "ACC-4461", "txn_type": "UPI Transfer", "amount_inr": 2100, "location": "Kakinada", "status": "Approved", "risk_score": 10, "_row_num": 13, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9004", "txn_date": "2026-02-11", "txn_time": "11:42", "account_id": "ACC-4419", "txn_type": "NEFT", "amount_inr": 52000, "location": "Bengaluru", "status": "Approved", "risk_score": "NULL", "_row_num": 14, "_issue": "Duplicate txn_id; Missing risk_score (NULL)", "_bad_cols": ["txn_id", "risk_score"]}, {"txn_id": "TXN-9013", "txn_date": "2026-02-14", "txn_time": "17:40", "account_id": "ACC-4468", "txn_type": "Card Swipe", "amount_inr": 28500, "location": "Delhi", "status": "Approved", "risk_score": 31, "_row_num": 15, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9014", "txn_date": "2026-02-15", "txn_time": "12:18", "account_id": "ACC-4472", "txn_type": "ATM Withdrawal", "amount_inr": 15000, "location": "Vijayawada", "status": "Approved", "risk_score": 20, "_row_num": 16, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9015", "txn_date": "2026-02-15", "txn_time": "03:05", "account_id": "ACC-4480", "txn_type": "Online Wire", "amount_inr": 310000, "location": "Unknown Intl", "status": "Flagged Fraud", "risk_score": 98, "_row_num": 17, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9016", "txn_date": "2026-02-16", "txn_time": "14:55", "account_id": "ACC-4485", "txn_type": "UPI Transfer", "amount_inr": 6400, "location": "Hyderabad", "status": "Approved", "risk_score": 14, "_row_num": 18, "_issue": "Clean", "_bad_cols": []}, {"txn_id": "TXN-9017", "txn_date": "2026-02-16", "txn_time": "19:30", "account_id": "ACC-4491", "txn_type": "Card Swipe", "amount_inr": 9500, "location": "NULL", "status": "Approved", "risk_score": 25, "_row_num": 19, "_issue": "Missing location (NULL)", "_bad_cols": ["location"]}, {"txn_id": "TXN-9018", "txn_date": "2026-02-17", "txn_time": "11:12", "account_id": "ACC-4496", "txn_type": "NEFT", "amount_inr": 75000, "location": "Bengaluru", "status": "Approved", "risk_score": 28, "_row_num": 20, "_issue": "Clean", "_bad_cols": []}], "clean": [{"txn_id": "TXN-9001", "txn_date": "2026-02-10", "txn_time": "14:20", "account_id": "ACC-4401", "txn_type": "UPI Transfer", "amount_inr": 4500, "location": "Hyderabad", "status": "Approved", "risk_score": 12, "risk_tier": "Low Risk", "_row_num": 1}, {"txn_id": "TXN-9002", "txn_date": "2026-02-10", "txn_time": "03:14", "account_id": "ACC-4408", "txn_type": "Card Swipe", "amount_inr": 185000, "location": "Unknown Intl", "status": "Flagged Fraud", "risk_score": 94, "risk_tier": "High Risk", "_row_num": 2}, {"txn_id": "TXN-9003", "txn_date": "2026-02-10", "txn_time": "16:05", "account_id": "ACC-4412", "txn_type": "ATM Withdrawal", "amount_inr": 10000, "location": "Kakinada", "status": "Approved", "risk_score": 18, "risk_tier": "Low Risk", "_row_num": 3}, {"txn_id": "TXN-9004", "txn_date": "2026-02-11", "txn_time": "11:42", "account_id": "ACC-4419", "txn_type": "NEFT", "amount_inr": 52000, "location": "Bengaluru", "status": "Approved", "risk_score": 22, "risk_tier": "Low Risk", "_row_num": 4}, {"txn_id": "TXN-9005", "txn_date": "2026-02-11", "txn_time": "02:48", "account_id": "ACC-4408", "txn_type": "Online Wire", "amount_inr": 240000, "location": "Unverified Location", "status": "Flagged Fraud", "risk_score": 97, "risk_tier": "High Risk", "_row_num": 5}, {"txn_id": "TXN-9006", "txn_date": "2026-02-11", "txn_time": "18:30", "account_id": "ACC-4425", "txn_type": "UPI Transfer", "amount_inr": 1250, "location": "Chennai", "status": "Approved", "risk_score": 8, "risk_tier": "Low Risk", "_row_num": 6}, {"txn_id": "TXN-9007", "txn_date": "2026-02-12", "txn_time": "09:15", "account_id": "ACC-4431", "txn_type": "Card Swipe", "amount_inr": 3200, "location": "Mumbai", "status": "Declined", "risk_score": 45, "risk_tier": "Medium Risk", "_row_num": 7}, {"txn_id": "TXN-9008", "txn_date": "2026-02-12", "txn_time": "13:50", "account_id": "ACC-4437", "txn_type": "UPI Transfer", "amount_inr": 8900, "location": "Hyderabad", "status": "Approved", "risk_score": 15, "risk_tier": "Low Risk", "_row_num": 8}, {"txn_id": "TXN-9009", "txn_date": "2026-02-12", "txn_time": "21:10", "account_id": "ACC-4442", "txn_type": "Credit EMI", "amount_inr": 14500, "location": "Visakhapatnam", "status": "Approved", "risk_score": 20, "risk_tier": "Low Risk", "_row_num": 9}, {"txn_id": "TXN-9010", "txn_date": "2026-02-13", "txn_time": "03:39", "account_id": "ACC-4450", "txn_type": "Card Swipe", "amount_inr": 162000, "location": "Foreign POS", "status": "Flagged Fraud", "risk_score": 91, "risk_tier": "High Risk", "_row_num": 10}, {"txn_id": "TXN-9011", "txn_date": "2026-02-13", "txn_time": "15:22", "account_id": "ACC-4455", "txn_type": "NEFT", "amount_inr": 35000, "location": "Pune", "status": "Approved", "risk_score": 19, "risk_tier": "Low Risk", "_row_num": 11}, {"txn_id": "TXN-9012", "txn_date": "2026-02-14", "txn_time": "10:05", "account_id": "ACC-4461", "txn_type": "UPI Transfer", "amount_inr": 2100, "location": "Kakinada", "status": "Approved", "risk_score": 10, "risk_tier": "Low Risk", "_row_num": 12}, {"txn_id": "TXN-9013", "txn_date": "2026-02-14", "txn_time": "17:40", "account_id": "ACC-4468", "txn_type": "Card Swipe", "amount_inr": 28500, "location": "Delhi", "status": "Approved", "risk_score": 31, "risk_tier": "Low Risk", "_row_num": 13}, {"txn_id": "TXN-9014", "txn_date": "2026-02-15", "txn_time": "12:18", "account_id": "ACC-4472", "txn_type": "ATM Withdrawal", "amount_inr": 15000, "location": "Vijayawada", "status": "Approved", "risk_score": 20, "risk_tier": "Low Risk", "_row_num": 14}, {"txn_id": "TXN-9015", "txn_date": "2026-02-15", "txn_time": "03:05", "account_id": "ACC-4480", "txn_type": "Online Wire", "amount_inr": 310000, "location": "Unknown Intl", "status": "Flagged Fraud", "risk_score": 98, "risk_tier": "High Risk", "_row_num": 15}, {"txn_id": "TXN-9016", "txn_date": "2026-02-16", "txn_time": "14:55", "account_id": "ACC-4485", "txn_type": "UPI Transfer", "amount_inr": 6400, "location": "Hyderabad", "status": "Approved", "risk_score": 14, "risk_tier": "Low Risk", "_row_num": 16}, {"txn_id": "TXN-9017", "txn_date": "2026-02-16", "txn_time": "19:30", "account_id": "ACC-4491", "txn_type": "Card Swipe", "amount_inr": 9500, "location": "Unverified Location", "status": "Approved", "risk_score": 25, "risk_tier": "Low Risk", "_row_num": 17}, {"txn_id": "TXN-9018", "txn_date": "2026-02-17", "txn_time": "11:12", "account_id": "ACC-4496", "txn_type": "NEFT", "amount_inr": 75000, "location": "Bengaluru", "status": "Approved", "risk_score": 28, "risk_tier": "Low Risk", "_row_num": 18}], "insight": "Transactions occurring between 2:00 AM and 4:00 AM above \u20b91,50,000 from unverified/foreign locations carry risk scores >90\u2014enabling real-time OTP blocks before funds leave."}, "healthcare": {"title": "4. Healthcare & Hospital OPD Demand (18 Raw Visits \u2192 16 Clean Visits)", "cols_raw": ["visit_id", "visit_date", "slot_time", "patient_id", "department", "age", "diagnosis", "wait_mins", "visit_status"], "cols_clean": ["visit_id", "visit_date", "slot_time", "patient_id", "department", "age", "diagnosis", "wait_mins", "visit_status", "wait_category"], "raw": [{"visit_id": "VIS-301", "visit_date": "2026-02-10", "slot_time": "09:30", "patient_id": "PAT-101", "department": "General Medicine", "age": 42, "diagnosis": "Viral Fever", "wait_mins": 18, "visit_status": "Completed", "_row_num": 1, "_issue": "Clean", "_bad_cols": []}, {"visit_id": "VIS-302", "visit_date": "2026-02-10", "slot_time": "10:15", "patient_id": "PAT-104", "department": "Cardiology", "age": 58, "diagnosis": "Hypertension", "wait_mins": 35, "visit_status": "Completed", "_row_num": 2, "_issue": "Clean", "_bad_cols": []}, {"visit_id": "VIS-303", "visit_date": "2026-02-10", "slot_time": "11:00", "patient_id": "PAT-109", "department": "Orthopedcs", "age": 34, "diagnosis": "Knee Pain", "wait_mins": 42, "visit_status": "Completed", "_row_num": 3, "_issue": "Typo in department ('Orthopedcs')", "_bad_cols": ["department"]}, {"visit_id": "VIS-304", "visit_date": "2026-02-11", "slot_time": "10:45", "patient_id": "PAT-112", "department": "Pediatrics", "age": 7, "diagnosis": "Seasonal Flu", "wait_mins": "NULL", "visit_status": "Completed", "_row_num": 4, "_issue": "Missing wait_mins (NULL)", "_bad_cols": ["wait_mins"]}, {"visit_id": "VIS-305", "visit_date": "2026-02-11", "slot_time": "11:30", "patient_id": "PAT-118", "department": "General Medicine", "age": 29, "diagnosis": "Migraine", "wait_mins": 55, "visit_status": "Completed", "_row_num": 5, "_issue": "Clean", "_bad_cols": []}, {"visit_id": "VIS-302", "visit_date": "2026-02-10", "slot_time": "10:15", "patient_id": "PAT-104", "department": "Cardiology", "age": 58, "diagnosis": "Hypertension", "wait_mins": 35, "visit_status": "Completed", "_row_num": 6, "_issue": "Exact Duplicate Row", "_bad_cols": ["visit_id"]}, {"visit_id": "VIS-306", "visit_date": "2026-02-11", "slot_time": "12:10", "patient_id": "PAT-121", "department": "dermatology", "age": 26, "diagnosis": "Skin Allergy", "wait_mins": 22, "visit_status": "Completed", "_row_num": 7, "_issue": "Casing/space in department ('dermatology')", "_bad_cols": ["department"]}, {"visit_id": "VIS-307", "visit_date": "2026-02-12", "slot_time": "09:50", "patient_id": "PAT-125", "department": "General Medicine", "age": 145, "diagnosis": "Diabetes Check", "wait_mins": 25, "visit_status": "Completed", "_row_num": 8, "_issue": "Outlier in age (145)", "_bad_cols": ["age"]}, {"visit_id": "VIS-308", "visit_date": "2026-02-12", "slot_time": "10:40", "patient_id": "PAT-130", "department": "Cardiology", "age": 63, "diagnosis": "NULL", "wait_mins": 48, "visit_status": "Follow-Up", "_row_num": 9, "_issue": "Missing diagnosis (NULL)", "_bad_cols": ["diagnosis"]}, {"visit_id": "VIS-309", "visit_date": "2026-02-12", "slot_time": "11:20", "patient_id": "PAT-134", "department": "  Pediatrics ", "age": 5, "diagnosis": "Ear Infection", "wait_mins": 30, "visit_status": "Complted", "_row_num": 10, "_issue": "Casing/space in department ('  Pediatrics '); Typo in visit_status ('Complted')", "_bad_cols": ["department", "visit_status"]}, {"visit_id": "VIS-310", "visit_date": "2026-02-13", "slot_time": "10:05", "patient_id": "PAT-140", "department": "General Medicine", "age": 51, "diagnosis": "Viral Fever", "wait_mins": 240, "visit_status": "Completed", "_row_num": 11, "_issue": "Outlier in wait_mins (240)", "_bad_cols": ["wait_mins"]}, {"visit_id": "VIS-311", "visit_date": "2026-02-13", "slot_time": "11:15", "patient_id": "PAT-144", "department": "Orthopedics", "age": 47, "diagnosis": "Back Pain", "wait_mins": 28, "visit_status": "Completed", "_row_num": 12, "_issue": "Clean", "_bad_cols": []}, {"visit_id": "VIS-305", "visit_date": "2026-02-11", "slot_time": "11:30", "patient_id": "PAT-118", "department": "General Medicine", "age": 29, "diagnosis": "Migraine", "wait_mins": "NULL", "visit_status": "Completed", "_row_num": 13, "_issue": "Duplicate visit_id; Missing wait_mins (NULL)", "_bad_cols": ["visit_id", "wait_mins"]}, {"visit_id": "VIS-312", "visit_date": "2026-02-14", "slot_time": "09:40", "patient_id": "PAT-149", "department": "ENT", "age": 31, "diagnosis": "Sinusitis", "wait_mins": 20, "visit_status": "Completed", "_row_num": 14, "_issue": "Clean", "_bad_cols": []}, {"visit_id": "VIS-313", "visit_date": "2026-02-14", "slot_time": "10:55", "patient_id": "PAT-153", "department": "Cardiology", "age": 67, "diagnosis": "Chest Pain", "wait_mins": 12, "visit_status": "Admitted", "_row_num": 15, "_issue": "Clean", "_bad_cols": []}, {"visit_id": "VIS-314", "visit_date": "2026-02-15", "slot_time": "11:10", "patient_id": "PAT-158", "department": "General Medicne", "age": 38, "diagnosis": "Viral Fever", "wait_mins": 32, "visit_status": "Completed", "_row_num": 16, "_issue": "Typo in department ('General Medicne')", "_bad_cols": ["department"]}, {"visit_id": "VIS-315", "visit_date": "2026-02-15", "slot_time": "12:00", "patient_id": "PAT-162", "department": "Pediatrics", "age": 9, "diagnosis": "Seasonal Flu", "wait_mins": 26, "visit_status": "Completed", "_row_num": 17, "_issue": "Clean", "_bad_cols": []}, {"visit_id": "VIS-316", "visit_date": "2026-02-16", "slot_time": "10:25", "patient_id": "PAT-167", "department": "Dermatology", "age": 24, "diagnosis": "Acne Care", "wait_mins": 19, "visit_status": "Completed", "_row_num": 18, "_issue": "Clean", "_bad_cols": []}], "clean": [{"visit_id": "VIS-301", "visit_date": "2026-02-10", "slot_time": "09:30", "patient_id": "PAT-101", "department": "General Medicine", "age": 42, "diagnosis": "Viral Fever", "wait_mins": 18, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 1}, {"visit_id": "VIS-302", "visit_date": "2026-02-10", "slot_time": "10:15", "patient_id": "PAT-104", "department": "Cardiology", "age": 58, "diagnosis": "Hypertension", "wait_mins": 35, "visit_status": "Completed", "wait_category": "Peak Delay (>30m)", "_row_num": 2}, {"visit_id": "VIS-303", "visit_date": "2026-02-10", "slot_time": "11:00", "patient_id": "PAT-109", "department": "Orthopedics", "age": 34, "diagnosis": "Knee Pain", "wait_mins": 42, "visit_status": "Completed", "wait_category": "Peak Delay (>30m)", "_row_num": 3}, {"visit_id": "VIS-304", "visit_date": "2026-02-11", "slot_time": "10:45", "patient_id": "PAT-112", "department": "Pediatrics", "age": 7, "diagnosis": "Seasonal Flu", "wait_mins": 28, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 4}, {"visit_id": "VIS-305", "visit_date": "2026-02-11", "slot_time": "11:30", "patient_id": "PAT-118", "department": "General Medicine", "age": 29, "diagnosis": "Migraine", "wait_mins": 55, "visit_status": "Completed", "wait_category": "Peak Delay (>30m)", "_row_num": 5}, {"visit_id": "VIS-306", "visit_date": "2026-02-11", "slot_time": "12:10", "patient_id": "PAT-121", "department": "Dermatology", "age": 26, "diagnosis": "Skin Allergy", "wait_mins": 22, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 6}, {"visit_id": "VIS-307", "visit_date": "2026-02-12", "slot_time": "09:50", "patient_id": "PAT-125", "department": "General Medicine", "age": 45, "diagnosis": "Diabetes Check", "wait_mins": 25, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 7}, {"visit_id": "VIS-308", "visit_date": "2026-02-12", "slot_time": "10:40", "patient_id": "PAT-130", "department": "Cardiology", "age": 63, "diagnosis": "Routine Checkup", "wait_mins": 48, "visit_status": "Follow-Up", "wait_category": "Peak Delay (>30m)", "_row_num": 8}, {"visit_id": "VIS-309", "visit_date": "2026-02-12", "slot_time": "11:20", "patient_id": "PAT-134", "department": "Pediatrics", "age": 5, "diagnosis": "Ear Infection", "wait_mins": 30, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 9}, {"visit_id": "VIS-310", "visit_date": "2026-02-13", "slot_time": "10:05", "patient_id": "PAT-140", "department": "General Medicine", "age": 51, "diagnosis": "Viral Fever", "wait_mins": 45, "visit_status": "Completed", "wait_category": "Peak Delay (>30m)", "_row_num": 10}, {"visit_id": "VIS-311", "visit_date": "2026-02-13", "slot_time": "11:15", "patient_id": "PAT-144", "department": "Orthopedics", "age": 47, "diagnosis": "Back Pain", "wait_mins": 28, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 11}, {"visit_id": "VIS-312", "visit_date": "2026-02-14", "slot_time": "09:40", "patient_id": "PAT-149", "department": "ENT", "age": 31, "diagnosis": "Sinusitis", "wait_mins": 20, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 12}, {"visit_id": "VIS-313", "visit_date": "2026-02-14", "slot_time": "10:55", "patient_id": "PAT-153", "department": "Cardiology", "age": 67, "diagnosis": "Chest Pain", "wait_mins": 12, "visit_status": "Admitted", "wait_category": "Normal (<30m)", "_row_num": 13}, {"visit_id": "VIS-314", "visit_date": "2026-02-15", "slot_time": "11:10", "patient_id": "PAT-158", "department": "General Medicine", "age": 38, "diagnosis": "Viral Fever", "wait_mins": 32, "visit_status": "Completed", "wait_category": "Peak Delay (>30m)", "_row_num": 14}, {"visit_id": "VIS-315", "visit_date": "2026-02-15", "slot_time": "12:00", "patient_id": "PAT-162", "department": "Pediatrics", "age": 9, "diagnosis": "Seasonal Flu", "wait_mins": 26, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 15}, {"visit_id": "VIS-316", "visit_date": "2026-02-16", "slot_time": "10:25", "patient_id": "PAT-167", "department": "Dermatology", "age": 24, "diagnosis": "Acne Care", "wait_mins": 19, "visit_status": "Completed", "wait_category": "Normal (<30m)", "_row_num": 16}], "insight": "General Medicine & Cardiology OPD slots between 10:00 AM and 11:30 AM exceed 35-minute wait times due to seasonal viral fever spikes\u2014guiding morning doctor roster allocation."}, "cricket": {"title": "5. Sports Analytics \u2014 Cricket Performance (18 Raw Innings \u2192 16 Clean Innings)", "cols_raw": ["match_id", "match_date", "player_name", "role", "runs_scored", "balls_faced", "wickets", "runs_conceded", "venue"], "cols_clean": ["match_id", "match_date", "player_name", "role", "runs_scored", "balls_faced", "wickets", "runs_conceded", "venue", "strike_rate"], "raw": [{"match_id": "MAT-701", "match_date": "2026-03-01", "player_name": "Virat Kohli", "role": "Batter", "runs_scored": 78, "balls_faced": 48, "wickets": 0, "runs_conceded": 0, "venue": "Mumbai", "_row_num": 1, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-701", "match_date": "2026-03-01", "player_name": "Jasprit Bumrah", "role": "Bowler", "runs_scored": 6, "balls_faced": 4, "wickets": 3, "runs_conceded": 21, "venue": "Mumbai", "_row_num": 2, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-702", "match_date": "2026-03-03", "player_name": "Rohit Shrma", "role": "Batter", "runs_scored": 64, "balls_faced": 38, "wickets": 0, "runs_conceded": 0, "venue": "Chennai", "_row_num": 3, "_issue": "Typo in player_name ('Rohit Shrma')", "_bad_cols": ["player_name"]}, {"match_id": "MAT-702", "match_date": "2026-03-03", "player_name": "Ravindra Jadeja", "role": "All-Rounder", "runs_scored": 34, "balls_faced": 22, "wickets": 2, "runs_conceded": 26, "venue": "Chennai", "_row_num": 4, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-703", "match_date": "2026-03-05", "player_name": "Suryakumar Yadav", "role": "Batter", "runs_scored": 85, "balls_faced": 42, "wickets": 0, "runs_conceded": 0, "venue": "Bengaluru", "_row_num": 5, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-701", "match_date": "2026-03-01", "player_name": "Virat Kohli", "role": "Batter", "runs_scored": 78, "balls_faced": 48, "wickets": 0, "runs_conceded": 0, "venue": "Mumbai", "_row_num": 6, "_issue": "Exact Duplicate Innings", "_bad_cols": ["match_id"]}, {"match_id": "MAT-703", "match_date": "2026-03-05", "player_name": "Rashid Khan", "role": "Bowler", "runs_scored": 18, "balls_faced": 10, "wickets": 3, "runs_conceded": 24, "venue": "Bengaluru", "_row_num": 7, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-704", "match_date": "2026-03-07", "player_name": "Hardik Pandya", "role": "All-Rounder", "runs_scored": 49, "balls_faced": 27, "wickets": 2, "runs_conceded": 32, "venue": "Hyderabad", "_row_num": 8, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-704", "match_date": "2026-03-07", "player_name": "  KL Rahul ", "role": "Batter", "runs_scored": 56, "balls_faced": 41, "wickets": 0, "runs_conceded": 0, "venue": "Hyderabad", "_row_num": 9, "_issue": "Casing/space in player_name ('  KL Rahul ')", "_bad_cols": ["player_name"]}, {"match_id": "MAT-705", "match_date": "2026-03-09", "player_name": "Shubman Gill", "role": "Batter", "runs_scored": 92, "balls_faced": "NULL", "wickets": 0, "runs_conceded": 0, "venue": "Ahmedabad", "_row_num": 10, "_issue": "Missing balls_faced (NULL)", "_bad_cols": ["balls_faced"]}, {"match_id": "MAT-705", "match_date": "2026-03-09", "player_name": "Mohammed Siraj", "role": "Boler", "runs_scored": 4, "balls_faced": 3, "wickets": 2, "runs_conceded": 29, "venue": "Ahmedabad", "_row_num": 11, "_issue": "Typo in role ('Boler')", "_bad_cols": ["role"]}, {"match_id": "MAT-706", "match_date": "2026-03-11", "player_name": "Rishabh Pant", "role": "Wicketkeeper", "runs_scored": 71, "balls_faced": 39, "wickets": 0, "runs_conceded": 0, "venue": "Delhi", "_row_num": 12, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-706", "match_date": "2026-03-11", "player_name": "Kuldeep Yadav", "role": "Bowler", "runs_scored": 8, "balls_faced": 6, "wickets": 4, "runs_conceded": 19, "venue": "Delhi", "_row_num": 13, "_issue": "Clean", "_bad_cols": []}, {"match_id": "MAT-707", "match_date": "2026-03-13", "player_name": "Sanju Samson", "role": "Wicketkeeper", "runs_scored": 340, "balls_faced": 44, "wickets": 0, "runs_conceded": 0, "venue": "Jaipur", "_row_num": 14, "_issue": "Outlier T20 runs (340)", "_bad_cols": ["runs_scored"]}, {"match_id": "MAT-707", "match_date": "2026-03-13", "player_name": "Arshdeep Singh", "role": "Bowler", "runs_scored": 2, "balls_faced": 3, "wickets": 2, "runs_conceded": 27, "venue": "NULL", "_row_num": 15, "_issue": "Missing venue (NULL)", "_bad_cols": ["venue"]}, {"match_id": "MAT-708", "match_date": "2026-03-15", "player_name": "virat kohli", "role": "Batter", "runs_scored": 53, "balls_faced": 36, "wickets": 0, "runs_conceded": 0, "venue": "Kolkata", "_row_num": 16, "_issue": "Casing/space in player_name ('virat kohli')", "_bad_cols": ["player_name"]}, {"match_id": "MAT-704", "match_date": "2026-03-07", "player_name": "Hardik Pandya", "role": "All-Rounder", "runs_scored": 49, "balls_faced": 27, "wickets": 2, "runs_conceded": "NULL", "venue": "Hyderabad", "_row_num": 17, "_issue": "Duplicate Match-Player Entry; Missing runs_conceded (NULL)", "_bad_cols": ["player_name", "runs_conceded"]}, {"match_id": "MAT-708", "match_date": "2026-03-15", "player_name": "Jasprit Bumrah", "role": "Bowler", "runs_scored": 5, "balls_faced": 4, "wickets": 3, "runs_conceded": 18, "venue": "Kolkata", "_row_num": 18, "_issue": "Clean", "_bad_cols": []}], "clean": [{"match_id": "MAT-701", "match_date": "2026-03-01", "player_name": "Virat Kohli", "role": "Batter", "runs_scored": 78, "balls_faced": 48, "wickets": 0, "runs_conceded": 0, "venue": "Mumbai", "strike_rate": 162.5, "_row_num": 1}, {"match_id": "MAT-701", "match_date": "2026-03-01", "player_name": "Jasprit Bumrah", "role": "Bowler", "runs_scored": 6, "balls_faced": 4, "wickets": 3, "runs_conceded": 21, "venue": "Mumbai", "strike_rate": 150.0, "_row_num": 2}, {"match_id": "MAT-702", "match_date": "2026-03-03", "player_name": "Rohit Sharma", "role": "Batter", "runs_scored": 64, "balls_faced": 38, "wickets": 0, "runs_conceded": 0, "venue": "Chennai", "strike_rate": 168.4, "_row_num": 3}, {"match_id": "MAT-702", "match_date": "2026-03-03", "player_name": "Ravindra Jadeja", "role": "All-Rounder", "runs_scored": 34, "balls_faced": 22, "wickets": 2, "runs_conceded": 26, "venue": "Chennai", "strike_rate": 154.5, "_row_num": 4}, {"match_id": "MAT-703", "match_date": "2026-03-05", "player_name": "Suryakumar Yadav", "role": "Batter", "runs_scored": 85, "balls_faced": 42, "wickets": 0, "runs_conceded": 0, "venue": "Bengaluru", "strike_rate": 202.4, "_row_num": 5}, {"match_id": "MAT-703", "match_date": "2026-03-05", "player_name": "Rashid Khan", "role": "Bowler", "runs_scored": 18, "balls_faced": 10, "wickets": 3, "runs_conceded": 24, "venue": "Bengaluru", "strike_rate": 180.0, "_row_num": 6}, {"match_id": "MAT-704", "match_date": "2026-03-07", "player_name": "Hardik Pandya", "role": "All-Rounder", "runs_scored": 49, "balls_faced": 27, "wickets": 2, "runs_conceded": 32, "venue": "Hyderabad", "strike_rate": 181.5, "_row_num": 7}, {"match_id": "MAT-704", "match_date": "2026-03-07", "player_name": "KL Rahul", "role": "Batter", "runs_scored": 56, "balls_faced": 41, "wickets": 0, "runs_conceded": 0, "venue": "Hyderabad", "strike_rate": 136.6, "_row_num": 8}, {"match_id": "MAT-705", "match_date": "2026-03-09", "player_name": "Shubman Gill", "role": "Batter", "runs_scored": 92, "balls_faced": 52, "wickets": 0, "runs_conceded": 0, "venue": "Ahmedabad", "strike_rate": 176.9, "_row_num": 9}, {"match_id": "MAT-705", "match_date": "2026-03-09", "player_name": "Mohammed Siraj", "role": "Bowler", "runs_scored": 4, "balls_faced": 3, "wickets": 2, "runs_conceded": 29, "venue": "Ahmedabad", "strike_rate": 133.3, "_row_num": 10}, {"match_id": "MAT-706", "match_date": "2026-03-11", "player_name": "Rishabh Pant", "role": "Wicketkeeper", "runs_scored": 71, "balls_faced": 39, "wickets": 0, "runs_conceded": 0, "venue": "Delhi", "strike_rate": 182.1, "_row_num": 11}, {"match_id": "MAT-706", "match_date": "2026-03-11", "player_name": "Kuldeep Yadav", "role": "Bowler", "runs_scored": 8, "balls_faced": 6, "wickets": 4, "runs_conceded": 19, "venue": "Delhi", "strike_rate": 133.3, "_row_num": 12}, {"match_id": "MAT-707", "match_date": "2026-03-13", "player_name": "Sanju Samson", "role": "Wicketkeeper", "runs_scored": 68, "balls_faced": 44, "wickets": 0, "runs_conceded": 0, "venue": "Jaipur", "strike_rate": 154.5, "_row_num": 13}, {"match_id": "MAT-707", "match_date": "2026-03-13", "player_name": "Arshdeep Singh", "role": "Bowler", "runs_scored": 2, "balls_faced": 3, "wickets": 2, "runs_conceded": 27, "venue": "Jaipur", "strike_rate": 66.7, "_row_num": 14}, {"match_id": "MAT-708", "match_date": "2026-03-15", "player_name": "Virat Kohli", "role": "Batter", "runs_scored": 53, "balls_faced": 36, "wickets": 0, "runs_conceded": 0, "venue": "Kolkata", "strike_rate": 147.2, "_row_num": 15}, {"match_id": "MAT-708", "match_date": "2026-03-15", "player_name": "Jasprit Bumrah", "role": "Bowler", "runs_scored": 5, "balls_faced": 4, "wickets": 3, "runs_conceded": 18, "venue": "Kolkata", "strike_rate": 125.0, "_row_num": 16}], "insight": "Top-order batters maintain strike rates above 150+ on batting-friendly venues, while death-over specialists (Bumrah, Kuldeep) keep economy under 6.5 RPO\u2014guiding playing XI selection."}, "supply": {"title": "6. Supply Chain & Logistics Optimization (18 Raw Shipments \u2192 16 Clean Shipments)", "cols_raw": ["shipment_id", "dispatch_date", "origin_warehouse", "destination_hub", "carrier", "stock_units", "transit_hours", "delivery_status"], "cols_clean": ["shipment_id", "dispatch_date", "origin_warehouse", "destination_hub", "carrier", "stock_units", "transit_hours", "delivery_status", "sla_status"], "raw": [{"shipment_id": "SHP-401", "dispatch_date": "2026-02-10", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Kakinada Hub", "carrier": "Blue Dart", "stock_units": 120, "transit_hours": 14, "delivery_status": "Delivered", "_row_num": 1, "_issue": "Clean", "_bad_cols": []}, {"shipment_id": "SHP-402", "dispatch_date": "2026-02-10", "origin_warehouse": "WH-Chennai", "destination_hub": "Visakhapatnam Hub", "carrier": "Delhivery", "stock_units": 85, "transit_hours": 22, "delivery_status": "Delivered", "_row_num": 2, "_issue": "Clean", "_bad_cols": []}, {"shipment_id": "SHP-403", "dispatch_date": "2026-02-11", "origin_warehouse": "WH-Bengaluru", "destination_hub": "Hyderabad Hub", "carrier": "Bluedrt", "stock_units": 200, "transit_hours": 18, "delivery_status": "In Transit", "_row_num": 3, "_issue": "Typo in carrier ('Bluedrt')", "_bad_cols": ["carrier"]}, {"shipment_id": "SHP-404", "dispatch_date": "2026-02-11", "origin_warehouse": "WH-Mumbai", "destination_hub": "Pune Hub", "carrier": "Ecom Express", "stock_units": 60, "transit_hours": 6, "delivery_status": "Delivered", "_row_num": 4, "_issue": "Clean", "_bad_cols": []}, {"shipment_id": "SHP-405", "dispatch_date": "2026-02-12", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Vijayawada Hub", "carrier": "Delhivery", "stock_units": 150, "transit_hours": "NULL", "delivery_status": "Delayed", "_row_num": 5, "_issue": "Missing transit_hours (NULL)", "_bad_cols": ["transit_hours"]}, {"shipment_id": "SHP-401", "dispatch_date": "2026-02-10", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Kakinada Hub", "carrier": "Blue Dart", "stock_units": 120, "transit_hours": 14, "delivery_status": "Delivered", "_row_num": 6, "_issue": "Exact Duplicate Row", "_bad_cols": ["shipment_id"]}, {"shipment_id": "SHP-406", "dispatch_date": "2026-02-12", "origin_warehouse": "wh-chennai", "destination_hub": "Kakinada Hub", "carrier": "Blue Dart", "stock_units": 95, "transit_hours": 26, "delivery_status": "Delivered", "_row_num": 7, "_issue": "Casing/space in origin_warehouse ('wh-chennai')", "_bad_cols": ["origin_warehouse"]}, {"shipment_id": "SHP-407", "dispatch_date": "2026-02-13", "origin_warehouse": "WH-Delhi", "destination_hub": "Jaipur Hub", "carrier": "Delhivery", "stock_units": -40, "transit_hours": 9, "delivery_status": "Delivered", "_row_num": 8, "_issue": "Outlier in stock_units (-40)", "_bad_cols": ["stock_units"]}, {"shipment_id": "SHP-408", "dispatch_date": "2026-02-13", "origin_warehouse": "WH-Bengaluru", "destination_hub": "Chennai Hub", "carrier": "NULL", "stock_units": 110, "transit_hours": 11, "delivery_status": "Delivered", "_row_num": 9, "_issue": "Missing carrier (NULL)", "_bad_cols": ["carrier"]}, {"shipment_id": "SHP-409", "dispatch_date": "2026-02-14", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Visakhapatnam Hub", "carrier": "Blue Dart", "stock_units": 140, "transit_hours": 19, "delivery_status": "Deliverd", "_row_num": 10, "_issue": "Typo in delivery_status ('Deliverd')", "_bad_cols": ["delivery_status"]}, {"shipment_id": "SHP-410", "dispatch_date": "2026-02-14", "origin_warehouse": "WH-Mumbai", "destination_hub": "Hyderabad Hub", "carrier": "Delhivery", "stock_units": 175, "transit_hours": 190, "delivery_status": "Delayed", "_row_num": 11, "_issue": "Outlier in transit_hours (190)", "_bad_cols": ["transit_hours"]}, {"shipment_id": "SHP-411", "dispatch_date": "2026-02-15", "origin_warehouse": "  WH-Pune ", "destination_hub": "Mumbai Hub", "carrier": "Ecom Express", "stock_units": 90, "transit_hours": 5, "delivery_status": "Delivered", "_row_num": 12, "_issue": "Casing/space in origin_warehouse ('  WH-Pune ')", "_bad_cols": ["origin_warehouse"]}, {"shipment_id": "SHP-405", "dispatch_date": "2026-02-12", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Vijayawada Hub", "carrier": "Delhivery", "stock_units": 150, "transit_hours": 29, "delivery_status": "Delayed", "_row_num": 13, "_issue": "Duplicate shipment_id", "_bad_cols": ["shipment_id"]}, {"shipment_id": "SHP-412", "dispatch_date": "2026-02-15", "origin_warehouse": "WH-Chennai", "destination_hub": "Bengaluru Hub", "carrier": "Blue Dart", "stock_units": 130, "transit_hours": 10, "delivery_status": "Delivered", "_row_num": 14, "_issue": "Clean", "_bad_cols": []}, {"shipment_id": "SHP-413", "dispatch_date": "2026-02-16", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Kakinada Hub", "carrier": "Delhivery", "stock_units": 160, "transit_hours": 15, "delivery_status": "Delivered", "_row_num": 15, "_issue": "Clean", "_bad_cols": []}, {"shipment_id": "SHP-414", "dispatch_date": "2026-02-16", "origin_warehouse": "WH-Bengaluru", "destination_hub": "Kochi Hub", "carrier": "Ecom Express", "stock_units": 75, "transit_hours": 16, "delivery_status": "Delivered", "_row_num": 16, "_issue": "Clean", "_bad_cols": []}, {"shipment_id": "SHP-415", "dispatch_date": "2026-02-17", "origin_warehouse": "WH-Delhi", "destination_hub": "Lucknow Hub", "carrier": "Blue Dart", "stock_units": 105, "transit_hours": 13, "delivery_status": "Delivered", "_row_num": 17, "_issue": "Clean", "_bad_cols": []}, {"shipment_id": "SHP-416", "dispatch_date": "2026-02-17", "origin_warehouse": "WH-Mumbai", "destination_hub": "Ahmedabad Hub", "carrier": "Delhivery", "stock_units": 115, "transit_hours": 12, "delivery_status": "Delivered", "_row_num": 18, "_issue": "Clean", "_bad_cols": []}], "clean": [{"shipment_id": "SHP-401", "dispatch_date": "2026-02-10", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Kakinada Hub", "carrier": "Blue Dart", "stock_units": 120, "transit_hours": 14, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 1}, {"shipment_id": "SHP-402", "dispatch_date": "2026-02-10", "origin_warehouse": "WH-Chennai", "destination_hub": "Visakhapatnam Hub", "carrier": "Delhivery", "stock_units": 85, "transit_hours": 22, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 2}, {"shipment_id": "SHP-403", "dispatch_date": "2026-02-11", "origin_warehouse": "WH-Bengaluru", "destination_hub": "Hyderabad Hub", "carrier": "Blue Dart", "stock_units": 200, "transit_hours": 18, "delivery_status": "In Transit", "sla_status": "On-Time SLA", "_row_num": 3}, {"shipment_id": "SHP-404", "dispatch_date": "2026-02-11", "origin_warehouse": "WH-Mumbai", "destination_hub": "Pune Hub", "carrier": "Ecom Express", "stock_units": 60, "transit_hours": 6, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 4}, {"shipment_id": "SHP-405", "dispatch_date": "2026-02-12", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Vijayawada Hub", "carrier": "Delhivery", "stock_units": 150, "transit_hours": 29, "delivery_status": "Delayed", "sla_status": "SLA Breached (>24h)", "_row_num": 5}, {"shipment_id": "SHP-406", "dispatch_date": "2026-02-12", "origin_warehouse": "WH-Chennai", "destination_hub": "Kakinada Hub", "carrier": "Blue Dart", "stock_units": 95, "transit_hours": 26, "delivery_status": "Delivered", "sla_status": "SLA Breached (>24h)", "_row_num": 6}, {"shipment_id": "SHP-407", "dispatch_date": "2026-02-13", "origin_warehouse": "WH-Delhi", "destination_hub": "Jaipur Hub", "carrier": "Delhivery", "stock_units": 40, "transit_hours": 9, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 7}, {"shipment_id": "SHP-408", "dispatch_date": "2026-02-13", "origin_warehouse": "WH-Bengaluru", "destination_hub": "Chennai Hub", "carrier": "Delhivery", "stock_units": 110, "transit_hours": 11, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 8}, {"shipment_id": "SHP-409", "dispatch_date": "2026-02-14", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Visakhapatnam Hub", "carrier": "Blue Dart", "stock_units": 140, "transit_hours": 19, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 9}, {"shipment_id": "SHP-410", "dispatch_date": "2026-02-14", "origin_warehouse": "WH-Mumbai", "destination_hub": "Hyderabad Hub", "carrier": "Delhivery", "stock_units": 175, "transit_hours": 28, "delivery_status": "Delayed", "sla_status": "SLA Breached (>24h)", "_row_num": 10}, {"shipment_id": "SHP-411", "dispatch_date": "2026-02-15", "origin_warehouse": "WH-Pune", "destination_hub": "Mumbai Hub", "carrier": "Ecom Express", "stock_units": 90, "transit_hours": 5, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 11}, {"shipment_id": "SHP-412", "dispatch_date": "2026-02-15", "origin_warehouse": "WH-Chennai", "destination_hub": "Bengaluru Hub", "carrier": "Blue Dart", "stock_units": 130, "transit_hours": 10, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 12}, {"shipment_id": "SHP-413", "dispatch_date": "2026-02-16", "origin_warehouse": "WH-Hyderabad", "destination_hub": "Kakinada Hub", "carrier": "Delhivery", "stock_units": 160, "transit_hours": 15, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 13}, {"shipment_id": "SHP-414", "dispatch_date": "2026-02-16", "origin_warehouse": "WH-Bengaluru", "destination_hub": "Kochi Hub", "carrier": "Ecom Express", "stock_units": 75, "transit_hours": 16, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 14}, {"shipment_id": "SHP-415", "dispatch_date": "2026-02-17", "origin_warehouse": "WH-Delhi", "destination_hub": "Lucknow Hub", "carrier": "Blue Dart", "stock_units": 105, "transit_hours": 13, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 15}, {"shipment_id": "SHP-416", "dispatch_date": "2026-02-17", "origin_warehouse": "WH-Mumbai", "destination_hub": "Ahmedabad Hub", "carrier": "Delhivery", "stock_units": 115, "transit_hours": 12, "delivery_status": "Delivered", "sla_status": "On-Time SLA", "_row_num": 16}], "insight": "Shipments from WH-Hyderabad to coastal hubs breach the 24-hour SLA during weekend dispatch waves\u2014shifting morning dispatch cutoffs eliminates hub bottlenecks."}};
+    const DEFECT_COUNTS = [{"label": "Restaurant", "value": 24, "color": "#f87171"}, {"label": "E-Commerce", "value": 15, "color": "#fbbf24"}, {"label": "Banking", "value": 10, "color": "#38bdf8"}, {"label": "Healthcare", "value": 10, "color": "#a78bfa"}, {"label": "Cricket", "value": 9, "color": "#34d399"}, {"label": "Supply", "value": 10, "color": "#fb7185"}];
+
+    function DatasetTable({ datasetKey, mode, darkMode }) {
+      const ds = DATASETS[datasetKey];
+      const isClean = mode === "clean";
+      const rows = isClean
+        ? ds.clean
+        : mode === "top20"
+        ? ds.raw.slice(0, 20)
+        : mode === "dirty"
+        ? ds.raw.filter(r => r._issue !== "Clean")
+        : ds.raw;
+      const cols = isClean ? ds.cols_clean : ds.cols_raw;
+      const thCls = darkMode ? "bg-slate-800 text-sky-400 border-slate-700" : "bg-slate-100 text-sky-800 border-slate-300";
+      const tdCls = darkMode ? "border-slate-800" : "border-slate-200";
+
+      return (
+        <div className={`tbl-wrap rounded-lg border ${darkMode ? "border-slate-800" : "border-slate-200"}`}>
+          <table className="w-full border-collapse">
+            <thead>
+              <tr>
+                <th className={`border px-2 py-1.5 text-left ${thCls}`}>#</th>
+                {cols.map(c => <th key={c} className={`border px-2 py-1.5 text-left ${thCls}`}>{c}</th>)}
+                {!isClean && <th className={`border px-2 py-1.5 text-left ${thCls}`}>Issue</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => {
+                const dirty = !isClean && r._issue !== "Clean";
+                const badCols = new Set(r._bad_cols || []);
+                return (
+                  <tr key={`${r._row_num}-${r.order_id || r.txn_id || r.visit_id || r.match_id || r.shipment_id}`} className={dirty ? "row-dirty" : ""}>
+                    <td className={`border px-2 py-1 ${tdCls}`}>{r._row_num}</td>
+                    {cols.map(col => (
+                      <td key={col} className={`border px-2 py-1 ${tdCls} ${!isClean && badCols.has(col) ? "cell-bad" : ""}`}>
+                        {r[col] === null || r[col] === undefined ? "NULL" : String(r[col])}
+                      </td>
+                    ))}
+                    {!isClean && (
+                      <td className={`border px-2 py-1 ${tdCls}`}>
+                        {dirty
+                          ? <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">{r._issue}</span>
+                          : <span className="px-1.5 py-0.5 rounded bg-emerald-600/20 text-emerald-400 text-[10px] font-bold">Clean</span>}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    function RestaurantExplorer({ darkMode }) {
+      const [mode, setMode] = useState("top20");
+      const btn = (id, label) => (
+        <button onClick={() => setMode(id)} className={`px-2.5 py-1 rounded text-xs font-mono border ${mode === id ? "bg-sky-500 text-slate-950 border-sky-500 font-bold" : darkMode ? "bg-slate-950 border-slate-800 text-slate-300" : "bg-slate-100 border-slate-300 text-slate-700"}`}>{label}</button>
+      );
+      return (
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {btn("top20", "Top 20 Raw")}
+              {btn("all", "All 50 Raw")}
+              {btn("dirty", "Defective Only (24)")}
+              {btn("clean", "Clean (46)")}
+            </div>
+            <span className="text-[11px] font-mono opacity-75">Red cell = exact defect | Clean adds total_amount</span>
+          </div>
+          <DatasetTable datasetKey="restaurant" mode={mode} darkMode={darkMode} />
+          <div className={`text-xs px-3 py-2 rounded-lg border-l-2 border-sky-500 ${darkMode ? "bg-slate-950/60" : "bg-sky-50"}`}>
+            <strong>Insight:</strong> {DATASETS.restaurant.insight}
+          </div>
+        </div>
+      );
+    }
+
+    function MultiIndustryExplorer({ darkMode }) {
+      const [ind, setInd] = useState("ecommerce");
+      const [mode, setMode] = useState("raw");
+      const list = [
+        ["ecommerce", "E-Commerce"],
+        ["banking", "Banking"],
+        ["healthcare", "Healthcare"],
+        ["cricket", "Cricket"],
+        ["supply", "Supply Chain"]
+      ];
+      return (
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1">
+              {list.map(([k, lbl]) => (
+                <button key={k} onClick={() => { setInd(k); setMode("raw"); }} className={`px-2.5 py-1 rounded text-xs border ${ind === k ? "bg-sky-500 text-slate-950 border-sky-500 font-bold" : darkMode ? "bg-slate-950 border-slate-800 text-slate-300" : "bg-slate-100 border-slate-300"}`}>{lbl}</button>
+              ))}
+            </div>
+            <div className="flex gap-1 text-xs font-mono">
+              {[["raw", "Raw"], ["dirty", "Defective Only"], ["clean", "Clean"]].map(([m, lbl]) => (
+                <button key={m} onClick={() => setMode(m)} className={`px-2 py-1 rounded border ${mode === m ? "bg-emerald-500 text-slate-950 border-emerald-500 font-bold" : darkMode ? "bg-slate-950 border-slate-800 text-slate-300" : "bg-slate-100 border-slate-300"}`}>{lbl}</button>
+              ))}
+            </div>
+          </div>
+          <DatasetTable datasetKey={ind} mode={mode} darkMode={darkMode} />
+          <div className={`text-xs px-3 py-2 rounded-lg border-l-2 border-emerald-500 ${darkMode ? "bg-slate-950/60" : "bg-emerald-50"}`}>
+            <strong>{DATASETS[ind].title}</strong> — {DATASETS[ind].insight}
+          </div>
+        </div>
+      );
+    }
+
+    function Day1WrittenAssessment({ darkMode }) {
+      const [showKey, setShowKey] = useState(false);
+      const box = darkMode ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200";
+      return (
+        <div className="flex flex-col gap-3 text-xs sm:text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs opacity-75">Write answers in your notebook &bull; Time: 25 mins &bull; Total: 25 Marks</span>
+            <button onClick={() => setShowKey(s => !s)} className="px-3 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">
+              {showKey ? "Hide Answer Key" : "Show Answer Key"}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className={`p-3.5 rounded-lg border ${box}`}>
+              <div className="font-mono font-bold text-sky-500 text-xs uppercase mb-1.5">Part A — Short Answer (10 Marks)</div>
+              <ol className="list-decimal pl-4 space-y-1.5 text-xs">
+                <li>Define <strong>Data Analytics</strong> and <strong>Dataset</strong> in one sentence each. (2)</li>
+                <li>Differentiate <strong>Data, Information &amp; Insight</strong> using one example. (3)</li>
+                <li>List the 6 stages of the <strong>Data Analytics Lifecycle</strong> in order. (3)</li>
+                <li>State two key rules about the <strong>Data Analyst</strong> role. (2)</li>
+              </ol>
+            </div>
+            <div className={`p-3.5 rounded-lg border ${box}`}>
+              <div className="font-mono font-bold text-emerald-500 text-xs uppercase mb-1.5">Part B — Classify the Type (8 Marks)</div>
+              <ol className="list-decimal pl-4 space-y-1.5 text-xs">
+                <li>"Orders fell from 3,000 to 2,400 last month." &rarr; __________ (2)</li>
+                <li>"Weekend deliveries after 9 PM averaged 58 mins." &rarr; __________ (2)</li>
+                <li>"Next month's festival orders may reach ~3,400." &rarr; __________ (2)</li>
+                <li>"Hire 2 extra weekend riders and prep +30% dough." &rarr; __________ (2)</li>
+              </ol>
+            </div>
+          </div>
+          <div className={`p-3.5 rounded-lg border ${box}`}>
+            <div className="font-mono font-bold text-amber-500 text-xs uppercase mb-1">Part C — Written Raw Data Audit (7 Marks)</div>
+            <p className="font-mono text-xs bg-slate-950 text-rose-300 px-3 py-2 rounded border border-slate-800 my-1.5">
+              ORD-1020, 2026-01-30, Swigy, "  margherita pizza ", 280, NULL, 125
+            </p>
+            <p className="text-xs">List <strong>every defect</strong> in this raw row, the fix for each, and the Pandas method used (Slide 9).</p>
+          </div>
+          {showKey && (
+            <div className={`p-3 rounded-lg border text-xs font-mono ${darkMode ? "border-emerald-900/70 bg-emerald-950/30 text-emerald-300" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
+              <strong>Key:</strong> Part B: 1) Descriptive, 2) Diagnostic, 3) Predictive, 4) Prescriptive. | Part C: Typo <code>Swigy</code>&rarr;<code>Swiggy</code> (<code>.replace()</code>); spaces+case <code>"  margherita pizza "</code>&rarr;<code>Margherita Pizza</code> (<code>.str.strip().str.title()</code>); missing <code>NULL</code> (<code>.fillna()</code>); outlier <code>125</code> mins (cap/flag).
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function Day1App() {
+      const c = (dm) => dm ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200";
+      const th = (dm) => dm ? "bg-slate-800 text-sky-400 border-slate-700" : "bg-slate-100 text-sky-800 border-slate-300";
+      const td = (dm) => dm ? "border-slate-800" : "border-slate-200";
+
+      const slides = [
+        {
+          title: "01. Overview & Agenda",
+          tag: "Day 1 • 3 Hours",
+          heading: "Data Analytics Using Python & Power BI",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+              <div className="lg:col-span-2 flex flex-col gap-3">
+                <p className="text-sm sm:text-base opacity-85">Minimal, practical foundation covering core concepts, 6 real-world industry datasets (raw red-marked vs. clean), VS Code + Jupyter setup, and a written notebook assessment.</p>
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-sky-500">1. Core Theory</strong><br/>Definitions, Analyst Role, Lifecycle, 4 Types</div>
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-emerald-500">2. 6 Industry CSVs</strong><br/>Red error highlights vs. structured tables</div>
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-amber-500">3. Tool Setup</strong><br/>Python, VS Code, Jupyter &amp; CSV inspection</div>
+                  <div className={`p-3 rounded-lg border ${c(dm)}`}><strong className="text-rose-500">4. Written Test</strong><br/>25-mark pen-and-paper practice check</div>
+                </div>
+              </div>
+              <MiniBarChart
+                darkMode={dm}
+                title="3-Hour Pacing (Mins)"
+                suffix="m"
+                data={[
+                  { label: "Theory", value: 60, color: "#38bdf8" },
+                  { label: "Datasets", value: 60, color: "#34d399" },
+                  { label: "Setup+Test", value: 60, color: "#fbbf24" }
+                ]}
+              />
+            </div>
+          )
+        },
+        {
+          title: "02. Core Definitions",
+          tag: "Topic 1",
+          heading: "Data Analytics: Data → Information → Insight",
+          render: (dm) => (
+            <div className="flex flex-col gap-4">
+              <div className={`p-3.5 rounded-lg border-l-2 border-sky-500 text-sm ${c(dm)}`}>
+                <strong>Data Analytics:</strong> Collecting, cleaning, organizing, and analyzing raw data to support better decisions. &nbsp;|&nbsp; <strong>Dataset:</strong> Related data arranged in rows and columns.
+              </div>
+              <table className="w-full border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr>
+                    <th className={`border p-2.5 text-left ${th(dm)}`}>Stage</th>
+                    <th className={`border p-2.5 text-left ${th(dm)}`}>Meaning</th>
+                    <th className={`border p-2.5 text-left ${th(dm)}`}>Restaurant Example</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td className={`border p-2.5 font-bold text-sky-500 ${td(dm)}`}>Data</td><td className={`border p-2.5 ${td(dm)}`}>Raw, unorganized facts</td><td className={`border p-2.5 ${td(dm)}`}>3,000 individual order rows</td></tr>
+                  <tr><td className={`border p-2.5 font-bold text-emerald-500 ${td(dm)}`}>Information</td><td className={`border p-2.5 ${td(dm)}`}>Cleaned &amp; grouped data</td><td className={`border p-2.5 ${td(dm)}`}>900 Margherita Pizzas sold; 50% via Zomato</td></tr>
+                  <tr><td className={`border p-2.5 font-bold text-amber-500 ${td(dm)}`}>Insight</td><td className={`border p-2.5 ${td(dm)}`}>Root cause driving action</td><td className={`border p-2.5 ${td(dm)}`}>Sunday late-night stock-outs cause 2-star ratings</td></tr>
+                </tbody>
+              </table>
+            </div>
+          )
+        },
+        {
+          title: "03. Role & Core Toolkit",
+          tag: "Topic 2",
+          heading: "Role of a Data Analyst & Core Tools",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className={`p-4 rounded-lg border text-xs sm:text-sm space-y-2 ${c(dm)}`}>
+                <div className="font-mono text-sky-500 font-bold text-xs">PROCESS vs. PERSON</div>
+                <p><strong>Data Analytics</strong> = Process &nbsp;|&nbsp; <strong>Data Analyst</strong> = Person</p>
+                <ol className="list-decimal pl-5 space-y-1 opacity-90">
+                  <li>Understand the business problem</li>
+                  <li>Collect data (CSVs, apps, SQL)</li>
+                  <li>Clean duplicates, typos &amp; NULLs</li>
+                  <li>Organize tables &amp; analyze patterns</li>
+                  <li>Communicate insights with visuals</li>
+                </ol>
+                <p className="text-xs opacity-75 pt-1"><strong>Rules:</strong> Analyst recommends, management decides. Covers historical + current data, not only forecasting.</p>
+              </div>
+              <table className="w-full border-collapse text-xs sm:text-sm self-start">
+                <thead><tr><th className={`border p-2 text-left ${th(dm)}`}>Tool</th><th className={`border p-2 text-left ${th(dm)}`}>Purpose</th></tr></thead>
+                <tbody>
+                  <tr><td className={`border p-2 font-bold ${td(dm)}`}>Excel</td><td className={`border p-2 ${td(dm)}`}>Quick summaries &amp; PivotTables</td></tr>
+                  <tr><td className={`border p-2 font-bold ${td(dm)}`}>SQL</td><td className={`border p-2 ${td(dm)}`}>Database querying &amp; joins</td></tr>
+                  <tr><td className={`border p-2 font-bold ${td(dm)}`}>Python &amp; Pandas</td><td className={`border p-2 ${td(dm)}`}>Automated cleaning &amp; analysis</td></tr>
+                  <tr><td className={`border p-2 font-bold ${td(dm)}`}>Power BI</td><td className={`border p-2 ${td(dm)}`}>Interactive KPI dashboards</td></tr>
+                </tbody>
+              </table>
+            </div>
+          )
+        },
+        {
+          title: "04. 6-Stage Lifecycle",
+          tag: "Topic 3 • Iterative Loop",
+          heading: "Data Analytics Lifecycle (-20% Profit Drop Case)",
+          render: (dm) => (
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center text-xs">
+                {[
+                  ["1", "Problem", "20% profit drop"],
+                  ["2", "Collect", "Zomato/Swiggy logs"],
+                  ["3", "Clean", "Dupes, typos, NULLs"],
+                  ["4", "Analyze", "58m weekend delays"],
+                  ["5", "Visualize", "Power BI report"],
+                  ["6", "Act", "Add riders & prep"]
+                ].map(([n, t, d]) => (
+                  <div key={n} className={`p-2.5 rounded-lg border ${c(dm)}`}>
+                    <div className="font-mono text-sky-500 font-bold text-[10px]">STAGE {n}</div>
+                    <div className="font-bold my-0.5">{t}</div>
+                    <div className="text-[11px] opacity-75">{d}</div>
+                  </div>
+                ))}
+              </div>
+              <div className={`p-3 rounded-lg border-l-2 border-amber-500 text-xs ${c(dm)}`}>
+                <strong>Iterative Loop:</strong> If Stage 4 reveals missing kitchen prep times, loop back to Stage 2 to collect more data before moving forward.
+              </div>
+            </div>
+          )
+        },
+        {
+          title: "05. Four Types of Analytics",
+          tag: "Topic 4",
+          heading: "Four Types of Data Analytics",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
+              <table className="lg:col-span-2 w-full border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr>
+                    <th className={`border p-2 text-left ${th(dm)}`}>Type</th>
+                    <th className={`border p-2 text-left ${th(dm)}`}>Question</th>
+                    <th className={`border p-2 text-left ${th(dm)}`}>Restaurant Example</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td className={`border p-2 font-bold text-sky-500 ${td(dm)}`}>Descriptive</td><td className={`border p-2 ${td(dm)}`}>What happened?</td><td className={`border p-2 ${td(dm)}`}>Orders dropped 3,000 &rarr; 2,400</td></tr>
+                  <tr><td className={`border p-2 font-bold text-emerald-500 ${td(dm)}`}>Diagnostic</td><td className={`border p-2 ${td(dm)}`}>Why?</td><td className={`border p-2 ${td(dm)}`}>Weekend delays lowered ratings</td></tr>
+                  <tr><td className={`border p-2 font-bold text-amber-500 ${td(dm)}`}>Predictive</td><td className={`border p-2 ${td(dm)}`}>What might happen?</td><td className={`border p-2 ${td(dm)}`}>Next month estimate: ~3,400</td></tr>
+                  <tr><td className={`border p-2 font-bold text-purple-500 ${td(dm)}`}>Prescriptive</td><td className={`border p-2 ${td(dm)}`}>What should we do?</td><td className={`border p-2 ${td(dm)}`}>Hire riders &amp; prep +30% dough</td></tr>
+                </tbody>
+              </table>
+              <MiniBarChart
+                darkMode={dm}
+                title="Monthly Orders & Estimate"
+                data={[
+                  { label: "Jan", value: 3000, color: "#38bdf8" },
+                  { label: "Feb", value: 2400, color: "#f87171" },
+                  { label: "Mar (Est)", value: 3400, color: "#34d399" }
+                ]}
+              />
+            </div>
+          )
+        },
+        {
+          title: "06. Industry Applications",
+          tag: "Topic 5",
+          heading: "Where Data Analytics Is Used",
+          render: (dm) => (
+            <table className="w-full border-collapse text-xs sm:text-sm">
+              <thead><tr><th className={`border p-2 text-left ${th(dm)}`}>Industry</th><th className={`border p-2 text-left ${th(dm)}`}>Core Application</th><th className={`border p-2 text-left ${th(dm)}`}>Impact</th></tr></thead>
+              <tbody>
+                <tr><td className={`border p-2 font-semibold ${td(dm)}`}>Food Delivery</td><td className={`border p-2 ${td(dm)}`}>Peak delivery &amp; stock planning</td><td className={`border p-2 ${td(dm)}`}>Fewer late orders &amp; stock-outs</td></tr>
+                <tr><td className={`border p-2 font-semibold ${td(dm)}`}>E-Commerce</td><td className={`border p-2 ${td(dm)}`}>Recommendations &amp; cart recovery</td><td className={`border p-2 ${td(dm)}`}>Higher conversion rate</td></tr>
+                <tr><td className={`border p-2 font-semibold ${td(dm)}`}>Banking &amp; Finance</td><td className={`border p-2 ${td(dm)}`}>Fraud detection &amp; risk scoring</td><td className={`border p-2 ${td(dm)}`}>Blocks 3 AM anomalies live</td></tr>
+                <tr><td className={`border p-2 font-semibold ${td(dm)}`}>Healthcare</td><td className={`border p-2 ${td(dm)}`}>OPD patient demand forecasting</td><td className={`border p-2 ${td(dm)}`}>Shorter wait times</td></tr>
+                <tr><td className={`border p-2 font-semibold ${td(dm)}`}>Sports (Cricket)</td><td className={`border p-2 ${td(dm)}`}>Strike rate &amp; matchup stats</td><td className={`border p-2 ${td(dm)}`}>Better XI &amp; bowling plans</td></tr>
+                <tr><td className={`border p-2 font-semibold ${td(dm)}`}>Supply Chain</td><td className={`border p-2 ${td(dm)}`}>Inventory &amp; route optimization</td><td className={`border p-2 ${td(dm)}`}>Fewer SLA breaches</td></tr>
+              </tbody>
+            </table>
+          )
+        },
+        {
+          title: "07. Restaurant Dataset (50 Raw → 46 Clean)",
+          tag: "Dataset Lab 1",
+          heading: "Restaurant Orders: Raw Defects vs. Cleaned Table",
+          render: (dm) => <RestaurantExplorer darkMode={dm} />
+        },
+        {
+          title: "08. 5 More Industry Datasets",
+          tag: "Dataset Lab 2",
+          heading: "Interactive Raw vs. Clean Explorer (5 Industries)",
+          render: (dm) => <MultiIndustryExplorer darkMode={dm} />
+        },
+        {
+          title: "09. Defect Audit & 5-Step Cleaning Code",
+          tag: "Practical Bridge",
+          heading: "Defective Rows Across All 6 CSVs & Pandas Fixes",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+              <MiniBarChart darkMode={dm} title="Defective Rows per Raw Industry CSV" data={DEFECT_COUNTS} height={215} />
+              <CodeBlock
+                darkMode={dm}
+                label="5-step cleaning cheat sheet (Pandas preview)"
+                code={`df = df.drop_duplicates(subset=["order_id"])          # 1. Dupes
+df["dish"] = df["dish"].str.strip().str.title()       # 2. Space/case
+df["platform"] = df["platform"].replace({"Zomto": "Zomato"}) # 3. Typos
+df["rating"] = df["rating"].fillna(df["rating"].median())    # 4. NULLs
+df["total"] = df["quantity"] * df["unit_price"]              # 5. KPI`}
+              />
+            </div>
+          )
+        },
+        {
+          title: "10. Lab Setup: Python, VS Code & Jupyter",
+          tag: "Environment Setup",
+          heading: "Installing Python, VS Code & Jupyter Kernel",
+          render: (dm) => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className={`p-3.5 rounded-lg border text-xs sm:text-sm space-y-2 ${c(dm)}`}>
+                <div><strong className="text-sky-500">Windows:</strong> Microsoft Store or <code>python.org</code> (check <em>Add to PATH</em>) + VS Code.</div>
+                <div><strong className="text-emerald-500">macOS:</strong> Download <code>.pkg</code> from <code>python.org</code> + VS Code Universal to Applications.</div>
+                <div><strong className="text-amber-500">Extensions:</strong> Press <code>Ctrl+Shift+X</code> &rarr; install <strong>Python</strong> &amp; <strong>Jupyter</strong> (Microsoft).</div>
+                <div className="text-xs opacity-75"><strong>No-install backup:</strong> Open <code>colab.research.google.com</code> in Chrome.</div>
+              </div>
+              <CodeBlock
+                darkMode={dm}
+                label="Terminal verification & kernel setup"
+                code={`# Windows
+python --version
+python -m pip install ipykernel
+
+# macOS
+python3 --version
+python3 -m pip install ipykernel`}
+                output={`Python 3.12.x  (ready for Jupyter .ipynb notebooks)`}
+              />
+            </div>
+          )
+        },
+        {
+          title: "11. Inspecting CSVs in VS Code",
+          tag: "Practical Tooling",
+          heading: "Viewing Raw CSV Files Cleanly in VS Code",
+          render: (dm) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div className={`p-4 rounded-lg border space-y-1.5 ${c(dm)}`}>
+                <div className="font-mono font-bold text-sky-500 text-xs">1. RAINBOW CSV (RAW TEXT)</div>
+                <ol className="list-decimal pl-4 space-y-1">
+                  <li>Open <code>01_restaurant_orders_50_raw.csv</code>.</li>
+                  <li>Press <code>Alt + Z</code> to turn off line wrap.</li>
+                  <li>Click <strong>Align</strong> in the status bar.</li>
+                  <li>Click <strong>Shrink</strong> before saving (no stray spaces).</li>
+                </ol>
+              </div>
+              <div className={`p-4 rounded-lg border space-y-1.5 ${c(dm)}`}>
+                <div className="font-mono font-bold text-emerald-500 text-xs">2. DATA WRANGLER (TABLE + STATS)</div>
+                <ol className="list-decimal pl-4 space-y-1">
+                  <li>Right-click any <code>.csv</code> file in Explorer.</li>
+                  <li>Select <strong>Open in Data Wrangler</strong>.</li>
+                  <li>Inspect column histograms, missing %, and typos visually.</li>
+                </ol>
+              </div>
+            </div>
+          )
+        },
+        {
+          title: "12. First Python CSV Preview",
+          tag: "Sneak Peek → Day 2",
+          heading: "Reading a Raw CSV in 5 Lines of Python",
+          render: (dm) => (
+            <CodeBlock
+              darkMode={dm}
+              label="01_intro_preview.ipynb (demo only — we code from scratch starting Day 2)"
+              code={`import pandas as pd
+
+df = pd.read_csv("datasets/01_restaurant_orders_50_raw.csv")
+print("Shape:", df.shape)
+print("Exact Duplicates:", df.duplicated().sum())
+print("Missing Values:\\n", df.isnull().sum()[df.isnull().sum() > 0])`}
+              output={`Shape: (50, 14)
+Exact Duplicates: 2
+Missing Values: delivery_mins (4), rating (4), payment_method (1)`}
+            />
+          )
+        },
+        {
+          title: "13. Written Assessment (25 Marks)",
+          tag: "Student Practice • Pen & Paper / Notebook",
+          heading: "Day 1 Written Assessment",
+          render: (dm) => <Day1WrittenAssessment darkMode={dm} />
+        },
+        {
+          title: "14. Checklist & Day 2 Preview",
+          tag: "Wrap-Up",
+          heading: "Day 1 Checklist & Next Session",
+          render: (dm) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div className={`p-4 rounded-lg border ${c(dm)}`}>
+                <div className="font-mono font-bold text-sky-500 text-xs mb-2">STUDENT CHECKLIST</div>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>Definitions + Data &rarr; Info &rarr; Insight in notebook</li>
+                  <li>6-stage lifecycle + 4 analytics types table</li>
+                  <li>Audited raw vs. clean industry CSVs</li>
+                  <li>Python + VS Code + Jupyter working</li>
+                  <li>Completed 25-mark written assessment</li>
+                </ul>
+              </div>
+              <div className={`p-4 rounded-lg border ${c(dm)}`}>
+                <div className="font-mono font-bold text-emerald-500 text-xs mb-2">NEXT: DAY 2</div>
+                <p className="opacity-90"><code>02_syntax_variables_and_data_types.ipynb</code></p>
+                <p className="opacity-75 mt-1">Python overview, 3 paradigms, syntax, variables, <code>int/float/str/bool</code>, type casting, <code>ValueError</code>, and f-strings.</p>
+              </div>
+            </div>
+          )
+        }
+      ];
+
+      return <DeckShell slides={slides} brandLabel="DAY 1 • DATA ANALYTICS" footerText="Data Analytics Using Python & Power BI • Day 1" />;
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<Day1App />);
+
+  </script>
+</body>
+</html>
